@@ -1,4 +1,4 @@
-# Positive Sectional Curvature on ℂP² # ℂP̅² — A Lean 4 Formalization
+# Positive Sectional Curvature on ℂP² # ℂ̅P̅² — A Lean 4 Formalization
 
 **Curtis Pro** · California State University, Stanislaus  
 TwistedLean v10 · Lean 4.24.0 · [Proof guide](Proof-guide.md) · [Verification workflow](https://github.com/curtispro/positive-curvature-twisted-sphere-bundle/actions/workflows/verify.yml)
