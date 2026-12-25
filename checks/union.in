@@ -1,0 +1,18 @@
+-- Shared traversal of all reachable declaration bodies in the kernel environment.
+-- This uses exactly the collector used by Lean.collectAxioms, with one visited set.
+set_option maxHeartbeats 0 in
+run_cmd do
+  let allowed : List Lean.Name := [``propext, ``Classical.choice, ``Quot.sound]
+  let roots : List Lean.Name := [
+    PROOF_NAMES]
+  let env ← Lean.getEnv
+  for name in roots do
+    unless (env.checked.get.find? name).isSome do
+      throwError "Missing checked declaration {name}"
+  let walk : Lean.CollectAxioms.M Unit := roots.forM Lean.CollectAxioms.collect
+  let (_, collected) := (walk.run env).run {}
+  for dep in collected.axioms do
+    unless allowed.contains dep do
+      throwError "Rejected transitive dependency {dep}"
+  Lean.logInfo m!"Axiom audit passed for {roots.length} declarations."
+  Lean.logInfo m!"Transitive axioms {collected.axioms}"

@@ -1,0 +1,5 @@
+'ReleaseSanity.occupied' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ReleaseSanity.allTangentPairs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ReleaseSanity.dimensions' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ReleaseSanity.sanity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ReleaseSanity.allCharts' depends on axioms: [propext, Classical.choice, Quot.sound]

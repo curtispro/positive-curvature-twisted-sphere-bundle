@@ -1,0 +1,8 @@
+../Control10.lean:5:2: error: Type mismatch
+  Twisted.Inward.standard_of_ordinary
+has type
+  (∀ {u ρ ε : ℝ}, 0 < u → ∀ (he : Twisted.TiltBound.Valid ε), Twisted.Inward.OrdinaryBound u ρ he) →
+    Twisted.Atlas.StandardTarget
+but is expected to have type
+  Twisted.Atlas.StandardTarget
+../Control10.lean:12:0: error: Rejected dependency testOnlyUntrustedInput in shouldBeRejected

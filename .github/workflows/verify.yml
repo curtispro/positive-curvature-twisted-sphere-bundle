@@ -1,0 +1,69 @@
+name: Verify Lean proof
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lean-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Rebuild and replay the connected-sum theorem
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    env:
+      STEP_JOBS: '2'
+      LEAN_NUM_THREADS: '2'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out the source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the release manifest and start with a clean build
+        run: |
+          set -euo pipefail
+          sha256sum --check --strict --quiet checks/SHA256SUMS
+          test ! -e .lake
+          test ! -e .lean-runtime
+          df -h .
+          free -h
+
+      # Run exactly the same command as a reader. Only the pinned external
+      # dependencies may use Mathlib's cache. All project modules build here.
+      - name: Build the proof, audit axioms and run Lean kernel replay
+        run: |
+          set -euo pipefail
+          bash Run.sh 2>&1 | tee "$RUNNER_TEMP/twisted-verification.log"
+
+      - name: Confirm the final theorem and report this run
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/twisted-verification.log"
+          grep -Fqx 'The closed coordinate theorem and smooth metric passed the restricted-axiom audit.' "$log"
+          grep -Fqx 'Kernel replay succeeded.' "$log"
+          grep -Fqx 'The connected-sum proof passed the statement, axiom and kernel checks.' "$log"
+          sha256sum --check --strict --quiet checks/SHA256SUMS
+          git diff --exit-code HEAD --
+          {
+            echo '## Lean verification'
+            printf 'Commit `%s`\n\n' "$GITHUB_SHA"
+            echo '```text'
+            grep '^Replayed Twisted\.Incidence\.SumModel\.positiveSectionalCurvature with axioms ' "$log"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Show final disk and memory usage
+        if: always()
+        run: |
+          df -h .
+          free -h

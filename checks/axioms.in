@@ -1,0 +1,13 @@
+-- Lean obtains transitive dependencies from the checked environment.
+-- Rejection is an elaboration error. A missing declaration also fails.
+set_option maxHeartbeats 0 in
+run_cmd do
+  let allowed : List Lean.Name := [``propext, ``Classical.choice, ``Quot.sound]
+  let roots : List Lean.Name := [
+    PROOF_NAMES]
+  for decl in roots do
+    let deps ← Lean.collectAxioms decl
+    for dep in deps do
+      unless allowed.contains dep do
+        throwError "Rejected dependency {dep} in {decl}"
+  Lean.logInfo m!"Axiom audit passed for {roots.length} declarations."

@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "Please cite the specific release used to reproduce this formalization."
+type: software
+title: "Positive Sectional Curvature on the Nontrivial S²-Bundle over S² — A Lean 4 Formalization"
+authors:
+  - family-names: Pro
+    given-names: Curtis
+    affiliation: "California State University, Stanislaus"
+version: "10.0.0"
+repository-code: "https://github.com/curtispro/positive-curvature-twisted-sphere-bundle"
+keywords:
+  - Lean 4
+  - Riemannian geometry
+  - sectional curvature
+  - formal verification
+  - four-manifolds
+abstract: >-
+  Lean 4 source and reproducibility checks for a formal existence statement
+  for a smooth metric with a uniform positive sectional curvature bound on an
+  explicit radial gluing of two punctured complex projective planes. This release
+  includes the chart comparisons, a statement audit, a restricted-axiom
+  check and kernel replay over pinned Mathlib dependencies.

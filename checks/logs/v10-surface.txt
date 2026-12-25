@@ -1,0 +1,168 @@
+Lean (version 4.24.0, x86_64-unknown-linux-gnu, commit 797c613eb9b6d4ec95db23e3e00af9ac6657f24b, Release)
+Frozen statement, audit policy and version pins match. No flagged source token.
+Surface audit covers 199 roots and 29 modules.
+Checking ConnectionAtlas 33d2efa592a0633635b44f48990eab76d0d8c6a38cd898f198bd3650fb6a0483
+Checking TangentCoordinates 2d7a3f192ac8880ee3828aeb3b79354aa9faf2f2ce7731cc07e6e212ceaf87a0
+Checking IncidenceCharts dd0617545ab400a5f2bdfab59613bb232e69635b99b7f9a2386fb8383463784a
+Verified TangentCoordinates
+Checking TangentSectional 117a01e47f9bcfcff1904a9cc0815e6a4a9a4443875cbb9377beeee892a25c5c
+Verified IncidenceCharts
+Checking IncidenceEquiv f2b3a17d10db2acec99f834bdccdabe84f92cf7fda92b9449583cc47df675dd4
+Verified ConnectionAtlas
+Checking ConnectionCurvature c8d27cc97563955dc7dcc727774c1d96561b289c2cfa74a10d75f300da98cb89
+Verified IncidenceEquiv
+Checking IncidenceTopology 43bfb4bc9f3e9a2961a06bce29dba097f58c5d6d176212430ecc4dd34682d452
+Verified TangentSectional
+Checking TangentPositive 3e3f29e07f68695920504dcf4ccf87880bf981eedb5d9a4fe667a86b3795642d
+Verified ConnectionCurvature
+Verified IncidenceTopology
+Checking IncidenceAtlas 9c6329ab046f08a483da0bca8d48f14ff08f24fe570e2ef53755799848ac6f2f
+Verified TangentPositive
+Checking PositiveSurface f5dfad8de2e82d88fbc83cd6ebd61c1722f7b870ab637ce569eb1f445e5d14db
+Checking TangentPlanes 9461fe72e360d5d07ec868a966fa24c96137c26ddcc06a8fa6749ef9ada2be37
+Verified IncidenceAtlas
+Checking IncidenceDiffeomorph 7e073dbc72d863fd037c2c2c9156f4dea75535f5e7a49e1a068b06404cbd843a
+Verified PositiveSurface
+Verified IncidenceDiffeomorph
+Checking IncidenceBlowDown 8be44e2b32c7dcb5c60b21c278dbb1a1a29a2516e45d80213965a6bd8ae2eeb2
+Verified TangentPlanes
+Checking TangentRange 9592d56139187effa3f39fd076b7801f2c2e9e1e1ba4e6fb760b48bbb0dddda5
+Verified IncidenceBlowDown
+Checking BlowUpMetric db1252f7c60569278f89c62d59a56639159f6230dde9e8d640ff4dc56ead0fc7
+Checking SumInversion 2c6d2e05836967019fa947648a1c32ed368d92f47bd2034c7d37dd849cd400b0
+Checking SumPuncture a1ec91b3b4580516c62e626aa76983814c112fd40d341cc19de8b1fcbd1e2255
+Verified TangentRange
+Checking SumRadial 734c99b1fe5953d5a87e16823a9c745dd2904a8514d0c9282a23241420ec15ba
+Verified SumInversion
+Checking SumInversionOrientation b1a8094ee81d1d3fa49d1d0a0b41dbbc7fa8ab304526ad08dacf409ec82e5489
+Verified SumPuncture
+Checking SumPieceMap 62fff3afd8538d230daf0e128352586d07262a0e5596c0722ce031b118b68fed
+Verified SumRadial
+Checking SumRadialJacobian 86c7e019bcb53df32c23d7c3a7f5458e1c06aca3f87daabcdffee6c101450034
+Verified SumPieceMap
+Checking SumRadialPiece c9a669a4fb8bd2bb7b09201d06cd9c636a8166633d62ce1668005d412c270d45
+Verified SumInversionOrientation
+Checking TangentUniform 3cc5807544f99d3cee754c65db6ec26831032c0c94edd9f2361c4da454146962
+Verified SumRadialJacobian
+Verified SumRadialPiece
+Checking SumQuotient 26392b6b85425e45df2502f62ce6744058e756b7613320b91ad0c8395997a429
+Verified TangentUniform
+Checking TangentConnection 19dd2f92c7c6d330b80392690b22efa52cae5b60f990d333a8836f78689bc107
+Verified BlowUpMetric
+Verified SumQuotient
+Checking SumAtlas 9514cad80a6997157de30389e58b2a67e0a9b7b48db171624ce233dec5db0c81
+Verified TangentConnection
+Checking BlowUpPositive 25050d2ff07cb279000303e48398f8c2e50d3cd650bc23e70a87f6cd83913239
+Verified SumAtlas
+Checking SumMetric 692ec2989d14bc59bdbaf1d5119840a0465ec132a33278df5e8d559c18a0029d
+Verified BlowUpPositive
+Verified SumMetric
+Checking SumPositive a5789774ec0e66b4c2d1f643b2abc090421677ef354e04da7403fef95498dc45
+Verified SumPositive
+def Twisted.Incidence.incident : CP 2 × CP 1 → Prop :=
+fun r =>
+  Projectivization.rep r.1 0 * Projectivization.rep r.2 1 = Projectivization.rep r.1 1 * Projectivization.rep r.2 0
+@[reducible] def Twisted.Incidence.BlowUp : Type :=
+{ r // incident r }
+Twisted.Incidence.surfaceDiffeomorph : Surface ≃ₘ⟮𝓘(ℝ, X), 𝓘(ℝ, X)⟯ BlowUp
+Twisted.Incidence.exceptional : CP 1 ≃ₜ { r // blowDown r = center }
+Twisted.Incidence.offCenter : { r // blowDown r ≠ center } ≃ₜ { P // P ≠ center }
+def Twisted.Atlas.LC.nabla : LC.Symbols → (X → X) → (X → X) → X → X :=
+fun A U V p => (fderiv ℝ V p) (U p) + A p (U p) (V p)
+def Twisted.Atlas.LC.commutator : LC.Symbols → X → X → X → X → X :=
+fun A p i j l =>
+  LC.nabla A (LC.flatField i) (LC.nabla A (LC.flatField j) (LC.flatField l)) p -
+    LC.nabla A (LC.flatField j) (LC.nabla A (LC.flatField i) (LC.flatField l)) p
+def Twisted.Incidence.Metric.riemann : PSmoothMetric → (x : BlowUp) → PTang x → PTang x → PTang x → PTang x :=
+fun G x u v w =>
+  have g := PmetricCoeffs G;
+  LC.commutator (gammaVec g (inverseField g) (pref x)) (pos x) u v w
+positiveSectionalCurvature_uniform : ∃ G m M,
+  0 < m ∧
+    m ≤ M ∧
+      IsLeast (tangentValues G) m ∧
+        IsGreatest (tangentValues G) M ∧
+          ∀ (x : Surface) (u v : TangentSpace 𝓘(ℝ, X) x),
+            LinearIndependent ℝ ![u, v] →
+              0 < tangentGram G x u v ∧
+                m ≤ tangentSectional G x u v ∧
+                  tangentSectional G x u v ≤ M ∧
+                    m * tangentGram G x u v ≤ tangentCurvature G x u v u v ∧
+                      tangentCurvature G x u v u v ≤ M * tangentGram G x u v
+verifiedTangentMetric : ∃ G m,
+  0 < m ∧
+    IsMetric (metricCoeffs G) (inverseField (metricCoeffs G)) ∧
+      ∀ (x : Surface) (u v : TangentSpace 𝓘(ℝ, X) x),
+        LinearIndependent ℝ ![u, v] →
+          0 < ((G.inner x) u) u * ((G.inner x) v) v - ((G.inner x) u) v ^ 2 ∧
+            0 < ((G.inner x) u) (tangentRiemann G x u v v) ∧
+              m ≤
+                ((G.inner x) u) (tangentRiemann G x u v v) /
+                  (((G.inner x) u) u * ((G.inner x) v) v - ((G.inner x) u) v ^ 2)
+verifiedBlowUpMetric : ∃ G m,
+  0 < m ∧
+    IsMetric (PmetricCoeffs G) (inverseField (PmetricCoeffs G)) ∧
+      (∀ (c : Chart), ∃! A, LC.LeviCivita (PmetricCoeffs G) c A) ∧
+        ∀ (x : BlowUp) (u v : TangentSpace 𝓘(ℝ, X) x),
+          LinearIndependent ℝ ![u, v] →
+            0 < ((G.inner x) u) u * ((G.inner x) v) v - ((G.inner x) u) v ^ 2 ∧
+              0 < ((G.inner x) u) (riemann G x u v v) ∧
+                m ≤
+                  ((G.inner x) u) (riemann G x u v v) / (((G.inner x) u) u * ((G.inner x) v) v - ((G.inner x) u) v ^ 2)
+'verifiedSmoothMetric' depends on axioms: [propext, Classical.choice, Quot.sound]
+'verifiedTangentMetric' depends on axioms: [propext, Classical.choice, Quot.sound]
+'verifiedBlowUpMetric' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twisted.Incidence.surfaceDiffeomorph' depends on axioms: [propext, Classical.choice, Quot.sound]
+@[reducible] def Twisted.Incidence.SumModel.Piece : Type :=
+{ P // P ≠ center }
+inductive Twisted.Incidence.SumModel.Seam : Piece ⊕ Piece → Piece ⊕ Piece → Prop
+number of parameters: 0
+constructors:
+Twisted.Incidence.SumModel.Seam.glue : ∀ (r s : ℂ) (h : r ≠ 0 ∨ s ≠ 0),
+  Seam (Sum.inl (pt r s h)) (Sum.inr (pt (radial r s).1 (radial r s).2 ⋯))
+def Twisted.Incidence.SumModel.radial : ℂ → ℂ → ℂ × ℂ :=
+fun r s => (r / ↑(Complex.normSq r + Complex.normSq s), s / ↑(Complex.normSq r + Complex.normSq s))
+@[reducible] def Twisted.Incidence.SumModel.ConnectedSum : Type :=
+Quot Seam
+Twisted.Incidence.SumModel.radial_orientation {r s : ℂ} (h : r ≠ 0 ∨ s ≠ 0) :
+  LinearMap.det ↑(fderiv ℝ (fun z => radial z.1 z.2) (r, s)) < 0
+Twisted.Incidence.SumModel.twistedDiffeomorph : ConnectedSum ≃ₘ⟮𝓘(ℝ, X), 𝓘(ℝ, X)⟯ Surface
+def Twisted.Incidence.SumModel.sumRiemann : SumMetric → (x : ConnectedSum) → STang x → STang x → STang x → STang x :=
+fun G x u v w =>
+  let y := twistedDiffeomorph x;
+  have L := (differential x).trans (tangentCoordinates ⋯);
+  have g := sumCoeffs G;
+  L.symm
+    (LC.commutator (gammaVec g (inverseField g) (Quotient.out y).1) (↑(patch (Quotient.out y).1) y) (L u) (L v) (L w))
+verifiedConnectedSum : ∃ G m,
+  0 < m ∧
+    IsMetric (sumCoeffs G) (inverseField (sumCoeffs G)) ∧
+      (∀ (c : Chart), ∃! A, LC.LeviCivita (sumCoeffs G) c A) ∧
+        ∀ (x : ConnectedSum) (u v : TangentSpace 𝓘(ℝ, X) x),
+          LinearIndependent ℝ ![u, v] →
+            0 < ((G.inner x) u) u * ((G.inner x) v) v - ((G.inner x) u) v ^ 2 ∧
+              0 < ((G.inner x) u) (sumRiemann G x u v v) ∧
+                m ≤
+                  ((G.inner x) u) (sumRiemann G x u v v) /
+                    (((G.inner x) u) u * ((G.inner x) v) v - ((G.inner x) u) v ^ 2)
+'verifiedConnectedSum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twisted.Incidence.SumModel.positiveSectionalCurvature' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twisted.Incidence.SumModel.twistedDiffeomorph' depends on axioms: [propext, Classical.choice, Quot.sound]
+Axiom audit passed for 199 declarations.
+Transitive axioms [propext, Quot.sound, Classical.choice]
+Runtime-only declaration: Twisted.Longitude.modes._unsafe_rec
+Runtime-only declaration: Twisted.Radial.CellProof.value._unsafe_rec
+Runtime-only declaration: Twisted.Radial.CellProof.combine._unsafe_rec
+Runtime-only declaration: Twisted.Radial.CellProof.transform._unsafe_rec
+Runtime-only declaration: Twisted.Radial.CellProof.step._unsafe_rec
+Runtime-only declarations outside the replay: 5
+Replaying 15596 declarations, including 10804 theorem declarations.
+Checked 614 modules over Mathlib.
+Replayed Twisted.positiveSectionalCurvature with axioms #[propext, Classical.choice, Quot.sound]
+Replayed Twisted.positiveSectionalCurvature_intrinsic with axioms #[propext, Classical.choice, Quot.sound]
+Replayed Twisted.positiveSectionalCurvature_riemann with axioms #[propext, Classical.choice, Quot.sound]
+Replayed Twisted.Incidence.Metric.positiveSectionalCurvature with axioms #[propext, Classical.choice, Quot.sound]
+Replayed Twisted.Incidence.SumModel.twistedDiffeomorph with axioms #[propext, Classical.choice, Quot.sound]
+Replayed Twisted.Incidence.SumModel.positiveSectionalCurvature with axioms #[propext, Classical.choice, Quot.sound]
+Kernel replay succeeded.
+The connected-sum proof passed the statement, axiom and kernel checks.
