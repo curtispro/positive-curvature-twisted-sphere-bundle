@@ -62,3 +62,7 @@ lake env lean --stdin < checks/Bridge.lean
 ## Citation and contributions
 
 See [CITATION.cff](CITATION.cff) and identify the release or commit you used. The formalization and verification scripts were developed with substantial assistance from OpenAI ChatGPT and Codex. Please report reproducibility problems with the commit, operating system, Lean version and relevant log excerpt.
+
+## License
+
+The Lean project, supporting scripts and included documentation are available under the [MIT License](LICENSE). External dependencies retain their own licenses.

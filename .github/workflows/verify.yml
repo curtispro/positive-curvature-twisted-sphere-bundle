@@ -2,6 +2,7 @@ name: Verify Lean proof
 
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -61,6 +62,13 @@ jobs:
             grep '^Replayed Twisted\.Incidence\.SumModel\.positiveSectionalCurvature with axioms ' "$log"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check tangent dimensions, independent pairs and chart formulas
+        run: |
+          set -euo pipefail
+          export PATH="$PWD/.lean-runtime/lean-4.24.0-linux/bin:$HOME/.elan/bin:$PATH"
+          lake env lean --stdin < checks/Vacuity.lean
+          lake env lean --stdin < checks/Bridge.lean
 
       - name: Show final disk and memory usage
         if: always()
