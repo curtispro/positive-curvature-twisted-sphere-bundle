@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "Please cite the specific release used to reproduce this formalization."
 type: software
 license: MIT
-title: "Positive Sectional Curvature on the Nontrivial S²-Bundle over S² — A Lean 4 Formalization"
+title: "Positive Sectional Curvature on ℂP² # ℂP̅² — A Lean 4 Formalization"
 authors:
   - family-names: Pro
     given-names: Curtis
