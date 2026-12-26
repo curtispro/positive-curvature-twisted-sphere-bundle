@@ -1,13 +1,14 @@
-import IncidenceBlowDown
-import Twisted.Intrinsic
+import TangentCoordinates
+set_option synthInstance.maxHeartbeats 250000
+
+set_option autoImplicit false
+set_option maxHeartbeats 2200000
 
 /-!
 # A smooth metric on the projective incidence submanifold
 Use the actual Mathlib tangent bundle for the projective ratio charts.
 -/
 noncomputable section
-set_option autoImplicit false
-set_option maxHeartbeats 1500000
 set_option synthInstance.maxSize 2048
 namespace Twisted.Incidence.Metric
 open Twisted.Atlas Set Topology Filter Bundle
@@ -33,39 +34,6 @@ theorem outgoing {c : Chart} {p : X} {x : BlowUp} (he : affine c p = x) :
     chartChange c (pref x) p = pos x := by
   rw [← projectivePatch_change (incoming he),he]
   rfl
-
-private theorem bounded_inner_unit (B : X →L[ℝ] X →L[ℝ] ℝ)
-    (h : ∀ x, x ≠ 0 → 0 < B x x) :
-    Bornology.IsVonNBounded ℝ {x : X | B x x < 1} := by
-  have hn : (Metric.sphere (0 : X) 1).Nonempty := by
-    exact ⟨1, by simp⟩
-  have hc : Continuous (fun x : X => B x x) := B.continuous.clm_apply continuous_id
-  obtain ⟨u,hu,hmin⟩ := (isCompact_sphere (0 : X) 1).exists_isMinOn hn hc.continuousOn
-  have hu0 : u ≠ 0 := by
-    rintro rfl
-    simp at hu
-  have hp := h u hu0
-  rw [NormedSpace.isVonNBounded_iff, Metric.isBounded_iff_subset_closedBall (0 : X)]
-  refine ⟨Real.sqrt (1 / B u u), ?_⟩
-  intro v hv
-  rw [Metric.mem_closedBall, dist_zero_right]
-  apply Real.le_sqrt (norm_nonneg _) (by positivity) |>.mpr
-  by_cases h0 : v = 0
-  · subst v
-    simp only [norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow]
-    positivity
-  have hn' : ‖v‖ ≠ 0 := norm_ne_zero_iff.mpr h0
-  have hvs : ‖v‖⁻¹ • v ∈ Metric.sphere (0 : X) 1 := by
-    rw [Metric.mem_sphere, dist_zero_right, norm_smul, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
-    exact inv_mul_cancel₀ hn'
-  have hm : B u u ≤ B (‖v‖⁻¹ • v) (‖v‖⁻¹ • v) := hmin hvs
-  simp only [map_smul, ContinuousLinearMap.smul_apply, smul_eq_mul] at hm
-  rw [le_div_iff₀ hp]
-  calc
-    _ ≤ ‖v‖ ^ 2 * (‖v‖⁻¹ * (‖v‖⁻¹ * B v v)) :=
-      mul_le_mul_of_nonneg_left hm (sq_nonneg _)
-    _ = B v v := by field_simp
-    _ ≤ 1 := le_of_lt hv
 
 abbrev PTang := TangentSpace (M := BlowUp) 𝓘(ℝ,X)
 
@@ -141,7 +109,7 @@ def smoothMetric {g h : Tensor} (hg : IsMetric g h) :
     erw [coordinateForm_eval]
     exact hg.definite _ _ v hv
   isVonNBounded x := by
-    apply bounded_inner_unit (coordinateForm g (pref x) (pos x))
+    apply Twisted.Atlas.bounded_inner_unit (coordinateForm g (pref x) (pos x))
     intro v hv
     rw [coordinateForm_eval]
     exact hg.definite _ _ v hv
@@ -189,6 +157,113 @@ theorem coeffs_eq {g h : Tensor} (hg : IsMetric g h) :
   funext c p i j
   rw [PmetricCoeffs, smoothMetric_pullback hg]
   simp [eval, e, mul_ite]
+
+end Twisted.Incidence.Metric
+end
+
+/-! # The closed sectional-curvature theorem on the quotient
+The same metric works at every point. In every applicable chart the
+sectional curvature of a tangent plane is the normalized commutator
+of iterated covariant derivatives for its unique Levi-Civita symbols.
+-/
+noncomputable section
+set_option synthInstance.maxSize 2048
+namespace Twisted
+open Atlas
+open scoped Manifold ContDiff
+attribute [local instance] surface_smooth
+
+theorem positiveSectionalCurvature_leviCivita :
+    ∃ G : SmoothMetric,
+      (∀ c : Chart, ∃! A : LC.Symbols, LC.LeviCivita (metricCoeffs G) c A) ∧
+      ∀ (x : Surface) (u v : Tang x), LinearIndependent ℝ ![u,v] →
+        0 < tangentGram G x u v ∧ 0 < tangentSectional G x u v ∧
+        ∀ (c : Chart) (hx : x ∈ (patch c).source) (A : LC.Symbols),
+          LC.LeviCivita (metricCoeffs G) c A →
+          tangentSectional G x u v =
+            LC.sectional (metricCoeffs G) c A (patch c x)
+              (tangentCoordinates hx u) (tangentCoordinates hx v) := by
+  obtain ⟨G,hg,h⟩ := positiveSectionalCurvature.tangent
+  refine ⟨G, fun c => ⟨_, LC.canonical hg c, fun _ ha => LC.unique hg ha⟩, ?_⟩
+  intro x u v huv
+  obtain ⟨harea,_,hsec⟩ := h x u v huv
+  refine ⟨harea,hsec,?_⟩
+  intro c hx A ha
+  rw [tangentSectional_in_chart G hg hx, LC.section_eq hg ha]
+
+end Twisted
+end
+
+/-!
+# Positive sectional curvature on the projective blow-up
+This statement uses the tangent spaces and smooth metric of the projective
+incidence submanifold. The commutator uses the actual derivatives of the
+coefficients recovered from that very metric.
+-/
+noncomputable section
+set_option synthInstance.maxSize 2048
+namespace Twisted.Incidence.Metric
+open Twisted.Atlas
+open scoped ContDiff Manifold
+attribute [local instance] blowUp_smooth surface_smooth
+
+/-- Mathlib models a tangent vector by its coordinates in the preferred chart. -/
+def riemann (G : PSmoothMetric) (x : BlowUp) (u v w : PTang x) : PTang x :=
+  let g := PmetricCoeffs G
+  LC.commutator (gammaVec g (inverseField g) (pref x)) (pos x) u v w
+
+theorem in_preferred {g h : Tensor} (hg : IsMetric g h)
+    (x : BlowUp) (u v : PTang x) :
+    let G := smoothMetric hg
+    G.inner x u (riemann G x u v v) /
+      (G.inner x u u * G.inner x v v - (G.inner x u v)^2) =
+      sectionalAt g h (pref x) (pos x) u v := by
+  dsimp only [riemann]
+  rw [coeffs_eq, hg.inverse_eq, ← LC.section_eq hg (LC.canonical hg (pref x))]
+  unfold LC.sectional areaSquared
+  dsimp only [smoothMetric,PchosenInner]
+  erw [coordinateForm_eval, coordinateForm_eval, coordinateForm_eval, coordinateForm_eval]
+
+theorem uniform_coefficients :
+    ∃ (g : Tensor) (m : ℝ), 0 < m ∧ IsMetric g (inverseField g) ∧
+      ∀ (c : Chart) (p u v : X), LinearIndependent ℝ ![u,v] →
+        0 < areaSquared g c p u v ∧ m ≤ sectionalAt g (inverseField g) c p u v := by
+  obtain ⟨G,hg,h⟩ := Twisted.positiveSectionalCurvature.tangent
+  obtain ⟨m,hm⟩ := (tangentValues_compact G hg).exists_isLeast (tangentValues_nonempty G hg)
+  have hp : 0 < m := by
+    obtain ⟨x,u,v,hi,he⟩ := hm.1
+    exact (h x u v hi).2.2.trans_eq he
+  refine ⟨metricCoeffs G,m,hp,hg,?_⟩
+  intro c p u v hi
+  let hf : Frame := ⟨c,p,u,v,minor_of_independent u v hi⟩
+  refine ⟨?_,hm.2 (coordinate_mem_tangentValues G hg c p u v hi)⟩
+  exact hg.gram_pos hf
+
+theorem positiveSectionalCurvature :
+    ∃ (G : PSmoothMetric) (m : ℝ), 0 < m ∧
+      IsMetric (PmetricCoeffs G) (inverseField (PmetricCoeffs G)) ∧
+      (∀ c : Chart, ∃! A : LC.Symbols, LC.LeviCivita (PmetricCoeffs G) c A) ∧
+      ∀ (x : BlowUp) (u v : TangentSpace 𝓘(ℝ,X) x), LinearIndependent ℝ ![u,v] →
+        0 < G.inner x u u * G.inner x v v - (G.inner x u v)^2 ∧
+        0 < G.inner x u (riemann G x u v v) ∧
+        m ≤ G.inner x u (riemann G x u v v) /
+          (G.inner x u u * G.inner x v v - (G.inner x u v)^2) := by
+  obtain ⟨g,m,hm,hg,h⟩ := uniform_coefficients
+  refine ⟨smoothMetric hg,m,hm,?_,?_,?_⟩
+  · rw [coeffs_eq]
+    exact hg
+  · rw [coeffs_eq]
+    exact fun c => ⟨_, LC.canonical hg c, fun _ ha => LC.unique hg ha⟩
+  intro x u v hi
+  have H := h (pref x) (pos x) u v hi
+  have ha : 0 < (smoothMetric hg).inner x u u * (smoothMetric hg).inner x v v -
+      ((smoothMetric hg).inner x u v)^2 := by
+    dsimp only [smoothMetric, PchosenInner]
+    erw [coordinateForm_eval, coordinateForm_eval, coordinateForm_eval]
+    exact H.1
+  have hs := H.2.trans_eq (in_preferred hg x u v).symm
+  refine ⟨ha,?_,hs⟩
+  exact (zero_mul _).symm.trans_lt ((lt_div_iff₀ ha).mp (hm.trans_le hs))
 
 end Twisted.Incidence.Metric
 end

@@ -1,5 +1,6 @@
 import Twisted
 
+noncomputable section
 /-!
 # The normalized longitude increment in Section 10
 
@@ -8,7 +9,6 @@ primitive extends continuously to that point, so the nonnegative derivative
 form of the fundamental theorem handles the endpoint without a cutoff.
 -/
 
-noncomputable section
 set_option autoImplicit false
 namespace Twisted.Longitude
 open MeasureTheory Set
@@ -23,8 +23,7 @@ def angle (m z : ℝ) : ℝ := Real.arccos (argument m z)
 
 variable {m z y : ℝ}
 
-private theorem gap (hm : 0 < m) (h : m < 1) : 0 < 1 - m^2 := by
-  nlinarith
+private theorem gap (hm : 0 < m) (h : m < 1) : 0 < 1 - m^2 := by nlinarith
 
 theorem argument_sq (hm : 0 < m) (hm' : m < 1) (hmz : m ≤ z) (hz : z ≤ 1) :
     1 - argument m z ^ 2 = (z^2 - m^2) / (z * Real.sqrt (1 - m^2))^2 := by
@@ -32,15 +31,7 @@ theorem argument_sq (hm : 0 < m) (hm' : m < 1) (hmz : m ≤ z) (hz : z ≤ 1) :
   have hden := mul_pos hz0 (Real.sqrt_pos.mpr (gap hm hm'))
   rw [argument, div_pow, mul_pow m, Real.sq_sqrt (by nlinarith : 0 ≤ 1 - z^2),
     one_sub_div (pow_ne_zero 2 hden.ne'), mul_pow z, Real.sq_sqrt (gap hm hm').le]
-  ring
-
-theorem argument_range (hm : 0 < m) (hm' : m < 1) (hmz : m ≤ z) (hz : z ≤ 1) :
-    argument m z ∈ Icc (0 : ℝ) 1 := by
-  have hz0 := hm.trans_le hmz
-  have h := argument_sq hm hm' hmz hz
-  have hn : 0 ≤ z^2 - m^2 := by nlinarith
-  have hp := div_nonneg hn (sq_nonneg (z * Real.sqrt (1 - m^2)))
-  exact ⟨by unfold argument; positivity, by nlinarith⟩
+  poly_close
 
 theorem argument_derivative (hm : 0 < m) (hmz : m < z) (hz : z < 1) :
     HasDerivAt (argument m) (-m / (z^2 * Real.sqrt (1-z^2) * Real.sqrt (1-m^2))) z := by
@@ -101,53 +92,15 @@ theorem integral_endpoint (hm : 0 < m) (hm' : m < 1) (hmy : m ≤ y) (hy : y ≤
     (fun t ht => angle_derivative hm ht.1 (ht.2.trans_le hy))
     (integrable_endpoint hm hm' hmy hy), angle_self hm hm', sub_zero]
 
-theorem integrable (hm : 0 < m) (hmy : m ≤ y) (hy : y < 1) :
-    IntervalIntegrable (density m) volume m y :=
-  integrable_endpoint hm (hmy.trans_lt hy) hmy hy.le
-
 theorem integral_eq_arccos (hm : 0 < m) (hmy : m ≤ y) (hy : y < 1) :
     (∫ z in m..y, m / (z * Real.sqrt (1 - z^2) * Real.sqrt (z^2 - m^2))) =
       Real.arccos (m * Real.sqrt (1 - y^2) / (y * Real.sqrt (1 - m^2))) :=
   integral_endpoint hm (hmy.trans_lt hy) hmy hy.le
 
-
-theorem integral_eq_angle (hm : 0 < m) (hmy : m ≤ y) (hy : y < 1) :
-    (∫ z in m..y, density m z) = angle m y :=
-  integral_endpoint hm (hmy.trans_lt hy) hmy hy.le
-
-theorem cos_angle (hm : 0 < m) (hm' : m < 1) (hmy : m ≤ y) (hy : y ≤ 1) :
-    Real.cos (angle m y) = argument m y := by
-  obtain ⟨hl,hu⟩ := argument_range hm hm' hmy hy
-  exact Real.cos_arccos (by linarith only [hl]) hu
-
-theorem sin_angle (hm : 0 < m) (hm' : m < 1) (hmy : m ≤ y) (hy : y ≤ 1) :
-    Real.sin (angle m y) = Real.sqrt (y^2 - m^2) / (y * Real.sqrt (1-m^2)) := by
-  have hg : 0 ≤ y^2 - m^2 := by nlinarith
-  rw [angle, Real.sin_arccos, argument_sq hm hm' hmy hy, Real.sqrt_div hg,
-    Real.sqrt_sq (mul_nonneg (hm.trans_le hmy).le (Real.sqrt_nonneg _))]
-
-theorem cos_integral (hm : 0 < m) (hmy : m ≤ y) (hy : y < 1) :
-    Real.cos (∫ z in m..y, density m z) =
-      m * Real.sqrt (1-y^2) / (y * Real.sqrt (1-m^2)) := by
-  rw [integral_eq_angle hm hmy hy, cos_angle hm (hmy.trans_lt hy) hmy hy.le]
-  rfl
-
-theorem sin_integral (hm : 0 < m) (hmy : m ≤ y) (hy : y < 1) :
-    Real.sin (∫ z in m..y, density m z) =
-      Real.sqrt (y^2 - m^2) / (y * Real.sqrt (1-m^2)) := by
-  rw [integral_eq_angle hm hmy hy, sin_angle hm (hmy.trans_lt hy) hmy hy.le]
-
-theorem integral_one (hm : 0 < m) (hm' : m < 1) :
-    (∫ z in m..1, density m z) = Real.pi / 2 := by
-  rw [integral_endpoint hm hm' hm'.le le_rfl]
-  simp [angle, argument, Real.arccos_zero]
-
 end Twisted.Longitude
-end
 
 /-! Half-angle and longitude factors in the Abel kernel.
 The formulas include the diagonal m = y, where both sine factors vanish. -/
-noncomputable section
 set_option autoImplicit false
 namespace Twisted.Longitude
 
@@ -172,7 +125,7 @@ theorem angle_ratios {m y : ℝ} (hm : 0 < m) (hle : m ≤ y) (hy : y < 1) :
     rw [div_pow, mul_pow, Real.sq_sqrt hy₂.le]
     field_simp
     rw [Real.sq_sqrt hm₂.le]
-    ring
+    poly_close
   refine ⟨Real.cos_arccos ?_ ?_, ?_, ?_⟩
   · exact (neg_nonpos.mpr zero_le_one).trans (by positivity)
   · have hn : 0 ≤ 1 - (m * Real.sqrt (1-y^2) / (y * Real.sqrt (1-m^2)))^2 := by
@@ -189,11 +142,10 @@ theorem angle_ratios {m y : ℝ} (hm : 0 < m) (hle : m ≤ y) (hy : y < 1) :
       Real.sqrt_mul hsub, Real.sqrt_div hsub]
     calc
       _ = Real.sqrt (y-m)^2 / (y * Real.sqrt (1-m^2)) *
-          (Real.sqrt (y+m) / Real.sqrt (2*y)) := by ring
+          (Real.sqrt (y+m) / Real.sqrt (2*y)) := by poly_close
       _ = _ := by rw [Real.sq_sqrt hsub]
 
 end Twisted.Longitude
-end
 
 /-!
 # A smooth expression for the two resonant Abel kernels
@@ -203,7 +155,6 @@ polynomials in the cosine. The sine of the developed longitude and the
 sine of the half-angle occur as a product. Their two square roots give
 a factor y-m, so no singular derivative is needed at a turning point.
 -/
-noncomputable section
 set_option autoImplicit false
 namespace Twisted.Longitude
 open Set
@@ -241,7 +192,7 @@ theorem modes_trig (n : ℕ) (x : ℝ) :
     simp only [modes]
     constructor
     · linear_combination -(modes n (Real.cos x)).2 * Real.sin_sq_add_cos_sq x
-    · ring
+    · poly_close
 
 def cosine (z : ℝ × ℝ) : ℝ :=
   z.1 * Real.sqrt (1-z.2^2) / (z.2 * Real.sqrt (1-z.1^2))
@@ -284,15 +235,6 @@ theorem kernel_diagonal {x : ℝ} (hx : 0 < x) (hy : x < 1) (n : ℕ) (σ : ℝ)
   simp only [kernel, hc, hr, modes_one, mul_zero,zero_mul,add_zero,mul_one]
   positivity
 
-theorem realize {a m d b : ℝ} (ha : 0 < a) (ham : a < m) (hm : m < d) (hb : d < b)
-    (hb₁ : b < 1) (n : ℕ) (σ : ℝ) {R : ℝ → ℂ}
-    (hR : ContDiffOn ℝ ∞ R (Icc a b)) (hz : EqOn R 0 (Icc d b)) :
-    ∃ f : ℝ → ℂ, ContDiff ℝ ∞ f ∧ HasCompactSupport f ∧ tsupport f ⊆ Ioo a b ∧
-      ∀ x ∈ Icc m b, Abel.transform b (fun y => kernel n σ (x,y) • f y) x = R x :=
-  Abel.solve_supported ham hm hb (kernel_smooth ha hb₁ n σ)
-    (fun _ hx => (kernel_diagonal (ha.trans_le hx.1) (hx.2.trans_lt hb₁) n σ).ne') hR hz
-
-
 def increment (n : ℕ) (m y : ℝ) : ℝ :=
   ∫ z in m..y, Background.ratio n * m /
     (z * Real.sqrt (1-z^2) * Real.sqrt (z^2-m^2))
@@ -327,10 +269,10 @@ theorem phase_formula {m y : ℝ} (hm : 0 < m) (hl : m ≤ y) (hy : y < 1)
   change Real.cos (σ * (n*d) - p) = _
   rcases hs with rfl | rfl
   · rw [one_mul,Real.cos_sub,ht'.1,ht'.2,ht.2.1,mul_right_comm (Real.sin d),ht.2.2]
-    ring
+    poly_close
   · rw [neg_one_mul,Real.cos_sub,Real.cos_neg,Real.sin_neg,ht'.1,ht'.2,ht.2.1,
       neg_mul,mul_right_comm (Real.sin d),ht.2.2]
-    ring
+    poly_close
 
 theorem passage_eq {m y : ℝ} (hm : 0 < m) (hl : m ≤ y) (hy : y < 1)
     {n : ℕ} (hn : 1 ≤ n) {σ : ℝ} (hs : σ = 1 ∨ σ = -1) :
@@ -341,7 +283,6 @@ theorem passage_eq {m y : ℝ} (hm : 0 < m) (hl : m ≤ y) (hy : y < 1)
   dsimp only [kernel]
   have he := Real.pi_pos
   field_simp
-
 
 theorem passage_smooth {a b : ℝ} (ha : 0 < a) (hb : b < 1) {n : ℕ} (hn : 1 ≤ n)
     {σ : ℝ} (hs : σ = 1 ∨ σ = -1) :
@@ -381,4 +322,3 @@ theorem both_signs {a m d b : ℝ} (ha : 0 < a) (ham : a < m) (hm : m < d) (hb :
   exact Classical.axiomOfChoice fun i => solve_passage ha ham hm hb hb₁ hn (hs i) (hR i) (hz i)
 
 end Twisted.Longitude
-end

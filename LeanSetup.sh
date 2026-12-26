@@ -48,5 +48,4 @@ for p in json.loads(pathlib.Path('lake-manifest.json').read_text())['packages']:
     if actual!=p['rev']: raise SystemExit('Unexpected revision of '+p['name'])
 print("All dependency commits agree with the lockfile.")
 PY
-lake build Twisted.Standard
-echo 'Lean, Lake, Mathlib and the statement module are ready. Proofs still require separate checks.'
+echo 'Toolchain and dependency checks passed.'

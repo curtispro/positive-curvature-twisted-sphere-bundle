@@ -7,7 +7,7 @@ authors:
   - family-names: Pro
     given-names: Curtis
     affiliation: "California State University, Stanislaus"
-version: "10.0.0"
+version: "11.0.0"
 repository-code: "https://github.com/curtispro/positive-curvature-twisted-sphere-bundle"
 keywords:
   - Lean 4

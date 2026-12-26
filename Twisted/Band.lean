@@ -59,12 +59,6 @@ def dq (x y : ℝ) : ℝ := r f * x + t f * y
 def weight : ℝ := 1 + 2 * f.k ^ 2
 def gap : ℝ := (f.k * (f.c ^ 2 - f.s ^ 2)) ^ 2
 
-/-- Reversing the orbit takes the data at the two ends to the same form with
-the opposite coupling. -/
-theorem reversal (k x y : ℝ) :
-    (-y + k * x, -(-x + k * y)) = (-y + (-k) * (-x), -(-x) + (-k) * y) := by
-  apply Prod.ext <;> dsimp <;> ring
-
 theorem amplitude (R z : ℝ) :
     (R * Real.cos z) ^ 2 + (R * Real.sin z) ^ 2 = R ^ 2 := by
   calc
@@ -164,14 +158,6 @@ theorem right_energy (x y : ℝ) :
 def turn (base slope ε : ℝ) : ℝ :=
   base * Real.cos (ε * slope) + slope * Real.sin (ε * slope)
 
-theorem turn_eq (x y u ε : ℝ) :
-    turn (x * Real.cos u + y * Real.sin u) (-x * Real.sin u + y * Real.cos u) ε =
-    x * Real.cos (u + ε * (-x * Real.sin u + y * Real.cos u)) +
-    y * Real.sin (u + ε * (-x * Real.sin u + y * Real.cos u)) := by
-  unfold turn
-  rw [Real.cos_add, Real.sin_add]
-  ring
-
 private theorem sin_lower_nonneg {z : ℝ} (hz : 0 ≤ z) (h2 : z ^ 2 ≤ 1) :
     z ^ 2 / 2 ≤ z * Real.sin z := by
   have h1 : z ≤ 1 := by nlinarith [sq_nonneg (z - 1)]
@@ -227,24 +213,6 @@ theorem right_derivative (x y : ℝ) :
 /-- This choice does not require a quotient at R = 0. -/
 def transfer (x y ε : ℝ) : ℝ :=
   p f x y + ε / 16 * (weight f * dp f x y ^ 2 - dq f x y ^ 2)
-
-/-- The sum under the four quarter turns of the longitude phase vanishes.
-An invariant mean therefore annihilates this transfer, including at R = 0. -/
-theorem transfer_four_turns (x y ε : ℝ) :
-    transfer f x y ε + transfer f y (-x) ε +
-      transfer f (-x) (-y) ε + transfer f (-y) x ε = 0 := by
-  have h : dp f x y ^ 2 + dp f y (-x) ^ 2 = x ^ 2 + y ^ 2 := by
-    have hid : dp f y (-x) = -p f x y := by unfold dp p; ring
-    rw [hid, neg_sq, add_comm]
-    exact left_energy f x y
-  calc
-    transfer f x y ε + transfer f y (-x) ε +
-        transfer f (-x) (-y) ε + transfer f (-y) x ε = 2 * (ε / 16) *
-        (weight f * (dp f x y ^ 2 + dp f y (-x) ^ 2) -
-          (dq f x y ^ 2 + dq f y (-x) ^ 2)) := by
-            unfold transfer p dp dq
-            ring
-    _ = 0 := by rw [h, right_energy f, sub_self, mul_zero]
 
 /-- The scale constant multiplying the squared amplitude R² in (4). -/
 def margin (ε : ℝ) : ℝ := ε / 16 * gap f
@@ -306,11 +274,6 @@ theorem glued_moments {x y ε Δ rightG err : ℝ}
 /-- The original longitude-mean transfer in the manuscript. At zero
 amplitude the share can be chosen by smooth extension. -/
 def meanTransfer (P₁ P₂ d : ℝ) : ℝ := P₁ - d * (P₁ + P₂)
-
-theorem mean_zero {u v : ℝ} (h : u + v ≠ 0) :
-    meanTransfer u v (u / (u + v)) = 0 := by
-  unfold meanTransfer
-  rw [div_mul_cancel₀ _ h, sub_self]
 
 /-- Equation (4) with the original share d. The hypothesis on d is
 meaningful at zero amplitude too. The sum estimate comes from the two

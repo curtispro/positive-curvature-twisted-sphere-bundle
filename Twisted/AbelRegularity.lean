@@ -1,5 +1,6 @@
-import Twisted.Abel
+import Twisted.JointSection
 
+noncomputable section
 /-!
 # Smooth inversion on the closed Abel triangle
 
@@ -8,7 +9,6 @@ on that same interval. Successive differentiations are justified using
 ordinary primitives and the swapped triangular integral. No smooth extension
 of the input kernel across its diagonal is required.
 -/
-noncomputable section
 set_option autoImplicit false
 namespace Twisted.Abel
 open MeasureTheory Filter Set Topology
@@ -243,13 +243,6 @@ theorem bootstrap (fam : KernelFamily a b P) (h : a < b) {K : ℝ × ℝ → ℝ
 
 end KernelFamily
 
-theorem Volterra.smooth (h : a < b) {K : ℝ × ℝ → ℝ} {g c : ℝ → E}
-    (hK : ContDiffOn ℝ ∞ K (triangle a b)) (hg : ContDiffOn ℝ ∞ g (Icc a b))
-    (hc : ContinuousOn c (Icc a b)) (he : equation a b K g c) :
-    ContDiffOn ℝ ∞ c (Icc a b) :=
-  (smooth_family h).bootstrap h (K := K) hK hg (m := fun _ => 1) contDiffOn_const hc
-    (fun x hx => by rw [one_smul]; exact he x hx)
-
 /-- The weight is kept explicit. Every further left derivative multiplies
 the same integrable weight by 1-t. -/
 def average (w : ℝ → ℝ) (k : ℝ × ℝ → ℝ) (p : ℝ × ℝ) : ℝ :=
@@ -327,7 +320,7 @@ theorem average_derivative {w : ℝ → ℝ} (hw : IntervalIntegrable w volume 0
       simpa using (hasDerivAt_id' u).add (((hasDerivAt_id' u).const_sub y).mul_const t)
     apply (((hd y hy _ ha).comp u hg).const_mul (w t)).congr_deriv
     simp only [G, nextWeight, smul_eq_mul]
-    ring
+    poly_close
 
 def Averaged (a b : ℝ) (K : ℝ × ℝ → ℝ) : Prop :=
   ∃ w k, IntervalIntegrable w volume 0 1 ∧ ContDiffOn ℝ ∞ k (triangle a b) ∧ K = average w k
@@ -504,4 +497,3 @@ theorem solve_supported {m : ℝ} (ha : a < m) (hm : m < d) (hb : d < b)
     exact congrArg (fun z => k (x,y) • z) hf
 
 end Twisted.Abel
-end

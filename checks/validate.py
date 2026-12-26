@@ -6,6 +6,11 @@ import re
 import sys
 root = Path(__file__).resolve().parents[1]
 frozen = {
+    "checks/KernelReplay.lean": "1363d1317cca5768702ce09027e863f276a09a91f9eddde11c043d2f3d41e2e8",
+    "Verification.lean": "d6f41a18393881b91538bd0a71ce5432d7d3b2e8cfa6ce2e04b8fd679db84d1b",
+    "checks/Vacuity.lean": "a0a63192a5b4d1b18d9395b89aceadf62b6de50cc53fec76738fd7c00c289e51",
+    "checks/Bridge.lean": "00f5eebef105a03fc65194806d8571c010c3d32fdcadcc5a1d98b913a2d43adb",
+    "checks/expected.in": "d914d16b89ff4bd0a5130d5dbaf3c094c2de9227d45335c8efbdf9061648e69a",
     "checks/union.in": "25956e128323c5084accde66bd813d61cf02e99efc70363ed24977987706e67b",
     "Twisted/Target.lean": "7d414b04334303ffbdfc079df7e36c9cb0e79b9a423b16d2ca695ab1e70dc2a5",
     "Twisted/Standard.lean": "5675fceffe4ccd75d55f131f390c0b0a78cf9a3994cb57d2c866c5112a56a5f4",
@@ -32,9 +37,14 @@ locked = {
 }
 if revs != locked or len(revs) != len(manifest["packages"]):
     sys.exit("Unexpected dependency versions")
-for p in sorted((root/"Twisted").rglob("*.lean"))+sorted(root.glob("Step*.lean"))+sorted(root.glob("Geo*.lean"))+sorted(root.glob("Fam*.lean"))+[root/"Twisted.lean",root/"Section6.lean",root/"Section10.lean",root/"Section4.lean",root/"Section13.lean"]:
+if (root/"checks/expected.in").read_bytes() not in (root/"Verification.lean").read_bytes():
+    sys.exit("Missing reference statements")
+sources = list(root.glob("*.lean")) + list((root/"Twisted").rglob("*.lean"))
+sources += [root/"checks/Bridge.lean", root/"checks/Vacuity.lean"]
+for p in sorted(sources):
     code = re.sub(r"/-.*?-/", "", p.read_text(encoding="utf-8"), flags=re.S)
     code = re.sub(r"--[^\n]*", "", code)
-    if re.search(r"\b(?:sorry|admit|axiom|axioms|native_decide|sorryAx|unsafe|implemented_by|extern|opaque|run_cmd|run_tac)\b",code):
+    code = re.sub(r"^#print axioms [\w.]+$", "", code, flags=re.M)
+    if re.search(r"\b(?:sorry|admit|axiom|axioms|native_decide|sorryAx|unsafe|implemented_by|extern|opaque|run_cmd|run_tac|partial)\b",code):
         sys.exit("Unreviewed declaration or tactic in " + str(p.relative_to(root)))
-print("Frozen statement, audit policy and version pins match. No flagged source token.")
+print("Frozen statements, check files and version pins match. No flagged source token.")

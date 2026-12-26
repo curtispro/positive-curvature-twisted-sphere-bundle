@@ -1,4 +1,9 @@
-import StepCost
+import StepRealMoments
+
+noncomputable section
+open scoped ContDiff
+set_option autoImplicit false
+set_option maxHeartbeats 600000
 
 /-!
 # Matched collar estimates for the Section 5 curvature correction
@@ -8,8 +13,6 @@ weighted bounds on their jets, allowing their dependence on a shrinking
 matching width. All angular derivatives in this file are taken at fixed t.
 -/
 
-noncomputable section
-set_option autoImplicit false
 namespace Twisted.PolarCalculation
 open Radial.Scaled Filter Topology
 
@@ -56,7 +59,7 @@ private theorem hess (h : ContDiffAt ℝ 2 (Function.uncurry u) (σ,t)) (v : ℝ
   have hd := ((h.fderiv_right (m := 1) (by norm_num)).differentiableAt le_rfl).hasFDerivAt
   simpa using hd.clm_apply (hasFDerivAt_const v (σ,t))
 
-private theorem second_jet (h : ContDiffAt ℝ 2 (Function.uncurry u) (σ,t)) :
+theorem second_jet (h : ContDiffAt ℝ 2 (Function.uncurry u) (σ,t)) :
     HasDerivAt (dTime u σ) (dTime (dTime u) σ t) t ∧
     HasDerivAt (dAngle u σ) (dTime (dAngle u) σ t) t ∧
     HasDerivAt (fun z => dTime u z t) (dTime (dAngle u) σ t) σ := by
@@ -120,7 +123,7 @@ private theorem expansion_jet {A B : ℝ → ℝ} {R : ℝ → ℝ → ℝ}
     · filter_upwards [et] with y hy
       exact (h₁ σ y hy).deriv
     · norm_num
-      ring
+      poly_close
   · have hp := ((((hi.fun_pow 2).mul_const (deriv A σ)).add (hi.mul_const (deriv B σ))).add
       ((hi.fun_pow 3).fun_mul htk))
     apply (hp.congr_deriv _).congr_of_eventuallyEq
@@ -165,7 +168,7 @@ private theorem collar_formula {v : ℝ → ℝ → ℝ}
       ((U+t*dU)*(2*f₁ t)-deriv (u σ) t*(2*deriv f₁ t))/(2*f₁ t)^2 at he
     rw [he,hu.radial.deriv,hf,hl]
     field_simp
-    ring
+    poly_close
   have hE₂ : deriv (spinB f₂ v σ) t = t*((dV*G-V*M)/(2*G^2)) := by
     have he := (hv.radial2.fun_div (hd₂.const_mul 2) (mul_ne_zero two_ne_zero h₂)).deriv
     change deriv (spinB f₂ v σ) t =
@@ -180,7 +183,7 @@ private theorem collar_formula {v : ℝ → ℝ → ℝ}
       (hu.kt.div_const (2*f₁ t)).deriv
     rw [spinG₁,hc,hb,hu.ang,hB₂,hp,hd,hf,hl,hn]
     field_simp
-    ring
+    poly_close
   have hG₂ : spinG₂ u v σ t = ((J+2*t*U)*G-z*t*M)/G^2 - (J/(2*G)+t*N*(U/(2*F))) := by
     have hc := ((hv.tk.add (hu.radial.const_mul 2)).fun_div hd₂ h₂).deriv
     change deriv (spinC₂ u v σ) t = ((J+2*(t*U))*f₂ t -
@@ -188,7 +191,7 @@ private theorem collar_formula {v : ℝ → ℝ → ℝ}
     have hb : deriv (fun x => spinB f₂ v x t) σ = J/(2*f₂ t) :=
       (hv.kt.div_const (2*f₂ t)).deriv
     rw [spinG₂,hc,hb,hv.ang,hB₁,hz,hg,hm,hn]
-    ring
+    poly_close
   rw [spinQ_jetQ,hB₁,hB₂,hE₁,hG₂,hE₂,hG₁]
 
 private structure Pack (D : ℝ) where
@@ -404,32 +407,24 @@ private theorem matched_pack {A B : ℝ → ℝ} {R S : ℝ → ℝ → ℝ}
     h₁ h₃ ?_ h₄ h₅ ?_ ?_ ?_ ?_ ?_
   · rw [h₂]
     simp only [Pack.F,Pack.L,x]
-    ring
+    poly_close
   · have hu : leftW₁ A R = expansion A (fun _ => 0) R := by
       ext y z
       simp [leftW₁,expansion]
     rw [hu]
     convert expansion_jet ha.diff (differentiableAt_const (0 : ℝ)) hr.smooth using 1 <;>
-      simp [Pack.U,Pack.dU,Pack.K,x] <;> ring
+      simp [Pack.U,Pack.dU,Pack.K,x] <;> poly_close
   · have hw : leftW₂ B S = expansion (fun _ => 0) B S := by
       ext y z
       simp [leftW₂,expansion]
     rw [hw]
     convert expansion_jet (differentiableAt_const (0 : ℝ)) hb.diff hv.smooth using 1 <;>
-      simp [Pack.V,Pack.dV,Pack.J,x] <;> ring
+      simp [Pack.V,Pack.dV,Pack.J,x] <;> poly_close
   · simp only [leftW₂,Pack.P,x]
-    ring
+    poly_close
   · simp only [Pack.K,Pack.V,Pack.P,Pack.dP,x]
-    ring
+    poly_close
   · rfl
-
-theorem CircleJet.mono {D' : ℝ} {A : ℝ → ℝ}
-    (h : CircleJet D σ A) (hD : D ≤ D') : CircleJet D' σ A :=
-  ⟨h.diff,h.val.trans hD,h.ang.trans hD⟩
-
-theorem RemainderJet.mono {D' : ℝ} {R : ℝ → ℝ → ℝ}
-    (h : RemainderJet D σ t R) (hD : D ≤ D') : RemainderJet D' σ t R :=
-  ⟨h.smooth,h.val.trans hD,h.radial.trans hD,h.radial2.trans hD,h.ang.trans hD,h.mixed.trans hD⟩
 
 theorem MetricJet.mono {D' : ℝ} (h : MetricJet D t) (hD : D ≤ D') : MetricJet D' t := by
   obtain ⟨l,dl,m,dm,n,h₁,h₂,h₃,h₄,h₅,hl,hdl,hm,hdm,hn⟩ := h
@@ -466,35 +461,426 @@ theorem matched_bound (D : ℝ) :
        hab _ _ (fe x) (by unfold M; linarith only [ha,hb,hc,hd,hf]),
        hab _ _ (ff x) (by unfold M; linarith only [ha,hb,hc,hd,he])⟩)
 
+end Twisted.PolarCalculation
 
-/-- Conversion from the functions L, M and N in an ordinary smooth
-profile expansion. The derivative of N is unnecessary. -/
-theorem MetricJet.of_profiles {L M N : ℝ → ℝ}
-    (ht : regular t) (hs : t ≤ 1)
-    (hf : f₁ =ᶠ[𝓝 t] fun r => r*(1+r^2*L r))
-    (hg : f₂ =ᶠ[𝓝 t] fun r => 1+r^2*M r)
-    (hn : lam₃ t = t*N t)
-    (hl : CircleJet D t L) (hm : CircleJet D t M) (hN : |N t| ≤ D) :
-    MetricJet (4*D) t := by
-  have hD := (abs_nonneg _).trans hN
-  have hle : D ≤ 4*D := by linarith
-  have hi := hasDerivAt_id' t
-  refine ⟨L t,3*L t+t*deriv L t,M t,2*M t+t*deriv M t,N t,
-    hf.self_of_nhds,?_,hg.self_of_nhds,?_,hn,hl.val.trans hle,?_,hm.val.trans hle,?_,hN.trans hle⟩
-  · have h := hi.fun_mul (((hi.fun_pow 2).fun_mul hl.diff.hasDerivAt).const_add 1)
-    rw [(h.congr_of_eventuallyEq hf).deriv]
-    ring
-  · have h := ((hi.fun_pow 2).fun_mul hm.diff.hasDerivAt).const_add 1
-    rw [(h.congr_of_eventuallyEq hg).deriv]
-    ring
-  · refine (abs_add_le _ _).trans ?_
-    rw [abs_mul,abs_mul,abs_of_pos ht.1]
-    norm_num
-    linarith only [hl.val,mul_le_mul hs hl.ang (abs_nonneg _) zero_le_one]
-  · refine (abs_add_le _ _).trans ?_
-    rw [abs_mul,abs_mul,abs_of_pos ht.1]
-    norm_num
-    linarith only [hD,hm.val,mul_le_mul hs hm.ang (abs_nonneg _) zero_le_one]
+/-! Weighted derivatives under a shrinking radial cutoff.
+We keep z=t/δ as an independent compact variable. -/
+namespace Twisted.Rescale9
+open Filter Topology Set
+
+abbrev E := ℝ × ℝ × ℝ × Atlas.X
+def point (δ : ℝ) (q : Label) (s t : ℝ) : E := (s,t,t/δ,q.val)
+def atWidth (F : E → ℝ) (δ : ℝ) (q : Label) (s t : ℝ) := F (point δ q s t)
+def e : E := (1,0,0,0)
+def b (δ : ℝ) : E := (0,1,1/δ,0)
+def r (p : E) : E := (0,p.2.1,p.2.2.1,0)
+
+theorem radial (δ : ℝ) (q : Label) (s t : ℝ) :
+    HasDerivAt (point δ q s) (b δ) t :=
+  (hasDerivAt_const t s).prodMk ((hasDerivAt_id' t).prodMk
+    (((hasDerivAt_id' t).div_const δ).prodMk (hasDerivAt_const t q.val)))
+
+theorem angular (δ : ℝ) (q : Label) (s t : ℝ) :
+    HasDerivAt (fun u => point δ q u t) e s :=
+  (hasDerivAt_id' s).prodMk (hasDerivAt_const s (t,t/δ,q.val))
+
+theorem radial_smul (δ : ℝ) (q : Label) (s t : ℝ) :
+    t • b δ = r (point δ q s t) := by simp [b,r,point,Prod.smul_mk,div_eq_mul_inv]
+
+theorem smooth_param (δ : ℝ) (q : Label) :
+    ContDiff ℝ 2 (Function.uncurry (point δ q)) := by
+  unfold Function.uncurry point
+  fun_prop
+
+variable {F : E → ℝ} {δ s t : ℝ} {q : Label}
+
+def jet₁ (F : E → ℝ) (p a : E) := fderiv ℝ F p a
+def jet₂ (F : E → ℝ) (p a b : E) := fderiv ℝ (fderiv ℝ F) p a b
+
+theorem first_t (h : ContDiffAt ℝ 2 F (point δ q s t)) :
+    deriv (atWidth F δ q s) t = jet₁ F (point δ q s t) (b δ) :=
+  ((h.differentiableAt (by norm_num)).hasFDerivAt.comp_hasDerivAt t (radial δ q s t)).deriv
+
+theorem first_s (h : ContDiffAt ℝ 2 F (point δ q s t)) :
+    deriv (fun a => atWidth F δ q a t) s = jet₁ F (point δ q s t) e :=
+  ((h.differentiableAt (by norm_num)).hasFDerivAt.comp_hasDerivAt s (angular δ q s t)).deriv
+
+theorem second_dir (h : ContDiffAt ℝ 2 F (point δ q s t)) (a : E) :
+    HasDerivAt (fun u => jet₁ F (point δ q s u) a)
+      (jet₂ F (point δ q s t) (b δ) a) t := by
+  have hd := ((h.fderiv_right (m := 1) (by norm_num)).differentiableAt le_rfl).hasFDerivAt
+  have hh : HasFDerivAt (fun z => fderiv ℝ F z a)
+      ((fderiv ℝ (fderiv ℝ F) (point δ q s t)).flip a) (point δ q s t) := by
+    simpa using hd.clm_apply (hasFDerivAt_const a (point δ q s t))
+  exact hh.comp_hasDerivAt t (radial δ q s t)
+
+theorem second_t (h : ContDiffAt ℝ 2 F (point δ q s t)) :
+    deriv (deriv (atWidth F δ q s)) t = jet₂ F (point δ q s t) (b δ) (b δ) := by
+  have he := (radial δ q s t).continuousAt.eventually (h.eventually (by norm_num))
+  exact ((second_dir h (b δ)).congr_of_eventuallyEq (f₁ := deriv (atWidth F δ q s))
+    (by filter_upwards [he] with x hx using first_t hx)).deriv
+
+theorem second_ts (h : ContDiffAt ℝ 2 F (point δ q s t)) :
+    deriv (fun v => deriv (fun a => atWidth F δ q a v) s) t =
+      jet₂ F (point δ q s t) (b δ) e := by
+  have he := (radial δ q s t).continuousAt.eventually (h.eventually (by norm_num))
+  exact ((second_dir h e).congr_of_eventuallyEq
+    (f₁ := fun v => deriv (fun a => atWidth F δ q a v) s)
+    (by filter_upwards [he] with x hx using first_s hx)).deriv
+
+def size (F : E → ℝ) (p : E) :=
+  |F p| + |jet₁ F p (r p)| + |jet₂ F p (r p) (r p)| +
+    |jet₁ F p e| + |jet₂ F p (r p) e|
+
+theorem size_continuous {p : E} (h : ContDiffAt ℝ 2 F p) : ContinuousAt (size F) p := by
+  have h₁ := h.fderiv_right (m := 1) (by norm_num)
+  have h₂ := h₁.fderiv_right (m := 0) (by norm_num)
+  have hc : ContinuousAt r p := by unfold r; fun_prop
+  have h0 := h.continuousAt
+  have hd := h₁.continuousAt
+  have he := h₂.continuousAt
+  unfold size jet₁ jet₂
+  fun_prop
+
+open PolarCalculation
+
+theorem remainder {D : ℝ} (h : ContDiffAt ℝ 2 F (point δ q s t))
+    (hD : size F (point δ q s t) ≤ D) :
+    RemainderJet D s t (atWidth F δ q) := by
+  have hsm : ContDiffAt ℝ 2 (Function.uncurry (atWidth F δ q)) (s,t) :=
+    h.comp (s,t) (smooth_param δ q).contDiffAt
+  have ht : t*dTime (atWidth F δ q) s t = jet₁ F (point δ q s t) (r (point δ q s t)) := by
+    rw [dTime,first_t h,← radial_smul]
+    simp [jet₁]
+  have htt : t^2*dTime (dTime (atWidth F δ q)) s t =
+      jet₂ F (point δ q s t) (r (point δ q s t)) (r (point δ q s t)) := by
+    change t^2*deriv (deriv (atWidth F δ q s)) t = _
+    rw [second_t h, ← radial_smul]
+    simp [jet₂, sq,mul_assoc]
+  have hm : t*dTime (dAngle (atWidth F δ q)) s t =
+      jet₂ F (point δ q s t) (r (point δ q s t)) e := by
+    unfold dTime dAngle
+    rw [second_ts h, ← radial_smul]
+    simp [jet₂]
+  have whole (a b c d e D : ℝ) (hx : |a|+|b|+|c|+|d|+|e| ≤ D) :
+      |a| ≤ D ∧ |b| ≤ D ∧ |c| ≤ D ∧ |d| ≤ D ∧ |e| ≤ D := by
+    exact ⟨by linarith [abs_nonneg b,abs_nonneg c,abs_nonneg d,abs_nonneg e],
+      by linarith [abs_nonneg a,abs_nonneg c,abs_nonneg d,abs_nonneg e],
+      by linarith [abs_nonneg a,abs_nonneg b,abs_nonneg d,abs_nonneg e],
+      by linarith [abs_nonneg a,abs_nonneg b,abs_nonneg c,abs_nonneg e],
+      by linarith [abs_nonneg a,abs_nonneg b,abs_nonneg c,abs_nonneg d]⟩
+  obtain ⟨h1,h2,h3,h4,h5⟩ := whole _ _ _ _ _ _ hD
+  refine ⟨hsm,?_,?_,?_,?_,?_⟩
+  · exact h1
+  · rw [ht]; exact h2
+  · rw [htt]; exact h3
+  · rw [dAngle,first_s h]; exact h4
+  · rw [hm]; exact h5
+
+/-- A single compact box covers both orientations of the spin parameter. -/
+def angles := Icc (-(2*Real.pi)) (2*Real.pi)
+def box (ε : ℝ) : Set E :=
+  angles ×ˢ (Icc (0:ℝ) ε ×ˢ (Icc (0:ℝ) 3 ×ˢ Set.range (fun q : Label => q.val)))
+
+theorem compact_box (ε : ℝ) : IsCompact (box ε) := by
+  letI : CompactSpace Label := compact_labels
+  exact isCompact_Icc.prod (isCompact_Icc.prod
+    (isCompact_Icc.prod (isCompact_range continuous_subtype_val)))
+
+def Good (F : E → ℝ) :=
+  ∀ᶠ t in 𝓝 (0:ℝ), ∀ s z x, ContDiffAt ℝ 2 F (s,t,z,x)
+
+theorem bound (hg : Good F) :
+    ∃ D ε : ℝ, 0 < D ∧ 0 < ε ∧ ∀ p ∈ box ε, ContDiffAt ℝ 2 F p ∧ size F p ≤ D := by
+  obtain ⟨ε,he,hb⟩ := Metric.mem_nhds_iff.mp hg
+  have hf : ∀ p ∈ box (ε/2), ContDiffAt ℝ 2 F p := by
+    rintro ⟨s,t,z,x⟩ ⟨_,⟨ht,ht'⟩,_⟩
+    apply hb (a:=t) _ s z x
+    rw [Metric.mem_ball,Real.dist_eq, sub_zero,abs_of_nonneg ht]
+    linarith
+  have hc : ContinuousOn (size F) (box (ε/2)) :=
+    fun p hp => (size_continuous (hf p hp)).continuousWithinAt
+  obtain ⟨D,hD⟩ := (compact_box (ε/2)).exists_bound_of_continuousOn hc
+  refine ⟨max D 1,ε/2,lt_of_lt_of_le zero_lt_one (le_max_right _ _),half_pos he,?_⟩
+  intro p hp
+  exact ⟨hf p hp,(le_abs_self _).trans (by rw [← Real.norm_eq_abs]; exact (hD p hp).trans (le_max_left _ _))⟩
+
+def orbit (a : Label → ℝ) (k : ℝ) (q : Label) (s : ℝ) := a (Hopf.spin (k*s) q)
+
+theorem circle {a : Label → ℝ} (ha : Kernel9.SmoothLabel a) (k : ℝ) :
+    ∃ D : ℝ, 0 < D ∧ ∀ d ≥ D, ∀ q s, s ∈ angles → CircleJet d s (orbit a k q) := by
+  obtain ⟨f,hf,he⟩ := ha
+  let F : E → ℝ := fun p => f (Hopf.rotate (k*p.1) p.2.2.2)
+  have hg : ContDiff ℝ 2 F :=
+    (hf 2).comp ((Hopf.rotate_smooth 2).comp
+      (f:=fun p : E => (k*p.1,p.2.2.2)) (by fun_prop))
+  obtain ⟨D,ε,hd,hε,hb⟩ := bound (F:=F) (Eventually.of_forall (fun _ _ _ _ => hg.contDiffAt))
+  refine ⟨D,hd,?_⟩
+  intro d hD q σ hσ
+  let p : E := (σ,0,0,q.val)
+  have hp : p ∈ box ε := ⟨hσ,⟨le_rfl,hε.le⟩,⟨le_rfl,by norm_num⟩,q,rfl⟩
+  have h := (hb p hp).2.trans hD
+
+  have hu : HasDerivAt (orbit a k q) (jet₁ F p e) σ := by
+    have hh : orbit a k q = fun v => F (v,0,0,q.val) := funext fun v =>
+      (he (Hopf.spin (k*v) q)).symm
+    rw [hh]
+    exact (hg.differentiable (by norm_num) p).hasFDerivAt.comp_hasDerivAt σ
+      ((hasDerivAt_id' σ).prodMk (hasDerivAt_const σ ((0:ℝ),(0:ℝ),q.val)))
+  refine ⟨hu.differentiableAt,?_,?_⟩
+  · rw [orbit,← he]
+    change |F p| ≤ d
+    unfold size at h
+    linarith only [h, abs_nonneg (jet₁ F p (r p)), abs_nonneg (jet₂ F p (r p) (r p)),
+      abs_nonneg (jet₁ F p e),abs_nonneg (jet₂ F p (r p) e)]
+  · rw [hu.deriv]
+    unfold size at h
+    linarith only [h, abs_nonneg (jet₁ F p (r p)), abs_nonneg (jet₂ F p (r p) (r p)),
+      abs_nonneg (F p),abs_nonneg (jet₂ F p (r p) e)]
+
+abbrev Family := ℝ → Label → ℝ → ℝ → ℝ
+
+/-- The two jets with cubic remainders smooth in t and the independent ratio t/δ. -/
+def Fits (U V : Family) : Prop :=
+  ∃ (a b : Label → ℝ) (k : ℝ) (F G : E → ℝ),
+    Kernel9.SmoothLabel a ∧ Kernel9.SmoothLabel b ∧ Good F ∧ Good G ∧
+    ∀ᶠ t in 𝓝[>] (0:ℝ), ∀ δ : ℝ, 0 < δ → δ < 1/4 → ∀ q s,
+      U δ q s t = leftW₁ (orbit a k q) (atWidth F δ q) s t ∧
+      V δ q s t = leftW₂ (orbit b k q) (atWidth G δ q) s t
+
+end Twisted.Rescale9
+
+/-! Reflection across the equator for both transverse mixed fields.
+The orientation of the spin coordinate reverses with the inward parameter.
+All formulas for the six jet entries hold for arbitrary real functions,
+using the total derivative convention. -/
+
+namespace Twisted.PolarCalculation
+
+def mirror (u : ℝ → ℝ → ℝ) (s t : ℝ) := -u (-s) (Real.pi-t)
+
+@[simp] theorem mirror_twice (u : ℝ → ℝ → ℝ) : mirror (mirror u) = u := by
+  funext s t
+  simp [mirror]
+
+theorem mirror_time (u : ℝ → ℝ → ℝ) (s t : ℝ) :
+    deriv (mirror u s) t = deriv (u (-s)) (reflected t) := by
+  unfold mirror reflected
+  rw [deriv.fun_neg, deriv_comp_const_sub, neg_neg]
+
+theorem mirror_spin (u : ℝ → ℝ → ℝ) (s t : ℝ) :
+    deriv (fun z => mirror u z t) s = deriv (fun z => u z (reflected t)) (-s) := by
+  unfold mirror reflected
+  rw [deriv.fun_neg, deriv_comp_neg (fun z => u z (Real.pi-t)), neg_neg]
+
+theorem mirror_B₁ (v : ℝ → ℝ → ℝ) (s t : ℝ) :
+    spinB f₁ (mirror v) s t = spinB f₂ v (-s) (reflected t) := by
+  rw [spinB, spinB, mirror_time, f₂, reflect_twice]
+
+theorem mirror_B₂ (u : ℝ → ℝ → ℝ) (s t : ℝ) :
+    spinB f₂ (mirror u) s t = spinB f₁ u (-s) (reflected t) := by
+  rw [spinB, spinB, mirror_time]
+  rfl
+
+private theorem deriv_reflection (f g : ℝ → ℝ) (h : ∀ x, f x = g (reflected x)) (t : ℝ) :
+    deriv f t = -deriv g (reflected t) := by
+  rw [show f = (fun x => g (Real.pi-x)) from funext h, deriv_comp_const_sub]
+  rfl
+
+theorem mirror_E₁ (v : ℝ → ℝ → ℝ) (s t : ℝ) :
+    deriv (spinB f₁ (mirror v) s) t = -deriv (spinB f₂ v (-s)) (reflected t) :=
+  deriv_reflection _ _ (mirror_B₁ v s) t
+
+theorem mirror_E₂ (u : ℝ → ℝ → ℝ) (s t : ℝ) :
+    deriv (spinB f₂ (mirror u) s) t = -deriv (spinB f₁ u (-s)) (reflected t) :=
+  deriv_reflection _ _ (mirror_B₂ u s) t
+
+theorem mirror_C₁ (u v : ℝ → ℝ → ℝ) (s t : ℝ) :
+    spinC₁ (mirror v) (mirror u) s t = spinC₂ u v (-s) (reflected t) := by
+  rw [spinC₁, spinC₂, mirror_spin, mirror, mul_neg, sub_neg_eq_add, f₂, reflect_twice]
+  rfl
+
+theorem mirror_C₂ (u v : ℝ → ℝ → ℝ) (s t : ℝ) :
+    spinC₂ (mirror v) (mirror u) s t = spinC₁ u v (-s) (reflected t) := by
+  rw [spinC₂, spinC₁, mirror_spin, mirror, mul_neg, ← sub_eq_add_neg]
+  rfl
+
+theorem mirror_G₁ (u v : ℝ → ℝ → ℝ) (s t : ℝ) :
+    spinG₁ (mirror v) (mirror u) s t = -spinG₂ u v (-s) (reflected t) := by
+  rw [spinG₁, spinG₂, deriv_reflection _ (spinC₂ u v (-s)) (mirror_C₁ u v s) t,
+    mirror_B₂, lam₃_reflect]
+  simp only [mirror_B₁]
+  rw [deriv_comp_neg (fun z => spinB f₂ v z (reflected t))]
+  ring
+
+theorem mirror_G₂ (u v : ℝ → ℝ → ℝ) (s t : ℝ) :
+    spinG₂ (mirror v) (mirror u) s t = -spinG₁ u v (-s) (reflected t) := by
+  rw [spinG₂, spinG₁, deriv_reflection _ (spinC₁ u v (-s)) (mirror_C₂ u v s) t,
+    mirror_B₁, lam₃_reflect]
+  simp only [mirror_B₂]
+  rw [deriv_comp_neg (fun z => spinB f₁ u z (reflected t))]
+  ring
+
+theorem jetQ_neg_slopes (t B₁ B₂ E₁ G₂ E₂ G₁ : ℝ) :
+    jetQ t B₁ B₂ (-E₁) (-G₂) (-E₂) (-G₁) = jetQ t B₁ B₂ E₁ G₂ E₂ G₁ := by
+  unfold jetQ cost
+  poly_close
+
+theorem spinQ_mirror (u v : ℝ → ℝ → ℝ) (s : ℝ) {t : ℝ} (ht : regular t) :
+    spinQ (mirror v) (mirror u) s t = spinQ u v (-s) (Real.pi-t) := by
+  rw [spinQ_jetQ, mirror_B₁, mirror_B₂, mirror_E₁, mirror_E₂, mirror_G₁, mirror_G₂,
+    jetQ_neg_slopes, jetQ_reflect ht]
+  rfl
 
 end Twisted.PolarCalculation
-end
+
+/-!
+# Smooth fields on the regular cylinder
+
+The radial coordinate ranges over (0,π). An ambient representative for
+a field is required to agree with it only at regular times. This allows
+the gauge terms to have poles at the two ends. The tensor itself must
+still be checked in charts at both cores.
+-/
+
+namespace Twisted.Kernel9
+open Filter Topology Atlas Hopf
+
+def RegularField (v : FieldOnCylinder) : Prop :=
+  ∃ F : ℝ × Atlas.X → ℝ, (∀ p, regular p.1 → ContDiffAt ℝ ∞ F p) ∧
+    ∀ t (q : Label), regular t → F (t,q.val) = v t q
+
+namespace RegularField
+variable {f g : FieldOnCylinder}
+
+theorem of_smooth (h : SmoothField f) : RegularField f := by
+  obtain ⟨F,hF,h⟩ := h
+  exact ⟨F, fun _ _ => (contDiff_infty.mpr hF).contDiffAt, fun t q _ => h t q⟩
+
+theorem const (c : ℝ) : RegularField (fun _ _ => c) :=
+  ⟨fun _ => c,fun _ _ => contDiffAt_const,fun _ _ _ => rfl⟩
+
+theorem add (hf : RegularField f) (hg : RegularField g) : RegularField (f + g) := by
+  obtain ⟨F,hF,ef⟩ := hf
+  obtain ⟨G,hG,eg⟩ := hg
+  exact ⟨F+G,fun p h => (hF p h).add (hG p h),
+    fun t q h => congrArg₂ (· + ·) (ef t q h) (eg t q h)⟩
+
+theorem sub (hf : RegularField f) (hg : RegularField g) : RegularField (f - g) := by
+  obtain ⟨F,hF,ef⟩ := hf
+  obtain ⟨G,hG,eg⟩ := hg
+  exact ⟨F-G,fun p h => (hF p h).sub (hG p h),
+    fun t q h => congrArg₂ (· - ·) (ef t q h) (eg t q h)⟩
+
+theorem mul (hf : RegularField f) (hg : RegularField g) : RegularField (f * g) := by
+  obtain ⟨F,hF,ef⟩ := hf
+  obtain ⟨G,hG,eg⟩ := hg
+  exact ⟨F*G,fun p h => (hF p h).mul (hG p h),
+    fun t q h => congrArg₂ (· * ·) (ef t q h) (eg t q h)⟩
+
+theorem neg (hf : RegularField f) : RegularField (-f) := by
+  obtain ⟨F,hF,ef⟩ := hf
+  exact ⟨-F,fun p h => (hF p h).neg,fun t q h => congrArg Neg.neg (ef t q h)⟩
+
+theorem div_const (hf : RegularField f) (d : ℝ) :
+    RegularField (fun t q => f t q / d) := by
+  obtain ⟨F,hF,ef⟩ := hf
+  exact ⟨fun p => F p / d,fun p h => (hF p h).div_const d,
+    fun t q h => congrArg (· / d) (ef t q h)⟩
+
+theorem radial {u : ℝ → ℝ} (hu : ∀ t, regular t → ContDiffAt ℝ ∞ u t) :
+    RegularField (fun t _ => u t) :=
+  ⟨fun p => u p.1,fun p h => (hu p.1 h).comp p contDiffAt_fst,fun _ _ _ => rfl⟩
+
+theorem radial_of_smooth {u : ℝ → ℝ} (hu : ContDiff ℝ ∞ u) :
+    RegularField (fun t _ => u t) := radial (fun _ _ => hu.contDiffAt)
+
+theorem label {u : Label → ℝ} (hu : SmoothLabel u) :
+    RegularField (fun _ q => u q) := by
+  obtain ⟨U,hU,eu⟩ := hu
+  exact ⟨fun p => U p.2,fun _ _ => ((contDiff_infty.mpr hU).comp contDiff_snd).contDiffAt,
+    fun _ q _ => eu q⟩
+
+theorem radial_deriv (hf : RegularField f) :
+    RegularField (fun t q => deriv (fun u => f u q) t) := by
+  obtain ⟨F,hF,ef⟩ := hf
+  refine ⟨fun p => fderiv ℝ F p (1,0),
+    fun p h => ((hF p h).fderiv_right (m:=∞) (by simp)).clm_apply contDiffAt_const,?_⟩
+  intro t q ht
+  have hc := (hasDerivAt_id' t).prodMk (hasDerivAt_const t q.val)
+  have hd := ((hF (t,q.val) ht).differentiableAt (by simp)).hasFDerivAt.comp_hasDerivAt t hc
+  have he : (fun u => F (u,q.val)) =ᶠ[𝓝 t] (fun u => f u q) := by
+    filter_upwards [Ioo_mem_nhds ht.1 ht.2] with u hu using ef u q hu
+  exact hd.deriv.symm.trans he.deriv_eq
+
+theorem angular (hf : RegularField f) {φ : SpinFlow} {D : X → X}
+    (h₀ : ∀ q, φ 0 q = q)
+    (hd : ∀ q, HasDerivAt (fun t => (φ t q).val) (D q.val) 0) (hs : ContDiff ℝ ∞ D) :
+    RegularField (fun t => along φ (f t)) := by
+  obtain ⟨F,hF,ef⟩ := hf
+  refine ⟨fun p => fderiv ℝ F p (0,D p.2),
+    fun p h => ((hF p h).fderiv_right (m:=∞) (by simp)).clm_apply
+      (contDiffAt_const.prodMk (hs.comp contDiff_snd).contDiffAt),?_⟩
+  intro t q ht
+  have hc := (hasDerivAt_const (0:ℝ) t).prodMk (hd q)
+  have ha := ((hF (t,(φ 0 q).val) ht).differentiableAt (by simp)).hasFDerivAt.comp_hasDerivAt 0 hc
+  have hh (u : ℝ) := ef t (φ u q) ht
+  simpa only [along,Function.comp_def,hh,h₀] using ha.deriv.symm
+
+theorem chart {f : FieldOnCylinder} (hf : RegularField f)
+    (c : Chart) {p : X} (hw : w p ≠ 0) : ContDiffAt ℝ ∞ (value f c) p := by
+  obtain ⟨G,hG,he⟩ := hf
+  have hs := (hG (ambientCoords c p) (time_regular c hw)).comp p (coord_smooth c hw)
+  apply hs.congr_of_eventuallyEq
+  filter_upwards [w_smooth.continuous.continuousAt.eventually_ne hw] with y hy
+  rw [value,dif_pos hy,← he _ _ (time_regular c hy)]
+  rfl
+
+end RegularField
+
+structure Coeffs.Regular (a : Coeffs) : Prop where
+  tt : RegularField a.tt
+  tk : RegularField a.tk
+  ti : RegularField a.ti
+  tj : RegularField a.tj
+  kk : RegularField a.kk
+  ki : RegularField a.ki
+  kj : RegularField a.kj
+  ii : RegularField a.ii
+  ij : RegularField a.ij
+  jj : RegularField a.jj
+
+theorem ofMixed_regular {Fm Fp : Label → ℝ} (hm : SmoothLabel Fm) (hp : SmoothLabel Fp)
+    {ti tj ki kj ii jj : FieldOnCylinder} (hti : RegularField ti) (htj : RegularField tj)
+    (hki : RegularField ki) (hkj : RegularField kj) (hii : RegularField ii) (hjj : RegularField jj) :
+    (Coeffs.ofMixed Fm Fp ti tj ki kj ii jj).Regular := by
+  have h0 : RegularField (fun _ _ => 0) := RegularField.const 0
+  exact ⟨.of_smooth (kTT_smooth hm hp), h0, hti, htj, .of_smooth (kXX_smooth hm hp), hki, hkj, hii, h0, hjj⟩
+
+theorem pair_regular_field (d e : Direction) {f : FieldOnCylinder} (hf : RegularField f)
+    (c : Chart) {p : X} (hp : w p ≠ 0) (i j : I4) :
+    ContDiffAt ℝ ∞ (fun y => pair d e f c y i j) p :=
+  ((RegularField.chart hf c hp).mul (form_smooth d c hp (Pi.single i 1))).mul
+    (form_smooth e c hp (Pi.single j 1))
+
+theorem cross_regular_field (d e : Direction) {f : FieldOnCylinder} (hf : RegularField f)
+    (c : Chart) {p : X} (hp : w p ≠ 0) (i j : I4) :
+    ContDiffAt ℝ ∞ (fun y => cross d e f c y i j) p :=
+  (pair_regular_field d e hf c hp i j).add (pair_regular_field e d hf c hp i j)
+
+theorem Coeffs.Regular.regular {a : Coeffs} (h : a.Regular) (c : Chart)
+    {p : X} (hp : w p ≠ 0) (i j : I4) :
+    ContDiffAt ℝ ∞ (fun y => a.tensor c y i j) p := by
+  have htt := pair_regular_field .radial .radial h.tt c hp i j
+  have htk := cross_regular_field .radial .angular h.tk c hp i j
+  have hti := cross_regular_field .radial .first h.ti c hp i j
+  have htj := cross_regular_field .radial .second h.tj c hp i j
+  have hkk := pair_regular_field .angular .angular h.kk c hp i j
+  have hki := cross_regular_field .angular .first h.ki c hp i j
+  have hkj := cross_regular_field .angular .second h.kj c hp i j
+  have hii := pair_regular_field .first .first h.ii c hp i j
+  have hij := cross_regular_field .first .second h.ij c hp i j
+  have hjj := pair_regular_field .second .second h.jj c hp i j
+  exact (((((((((htt.add htk).add hti).add htj).add hkk).add hki).add hkj).add hii).add hij).add hjj)
+
+end Twisted.Kernel9

@@ -1,4 +1,8 @@
-import Section6
+import StepKernel
+
+noncomputable section
+set_option autoImplicit false
+set_option maxHeartbeats 900000
 
 /-!
 # Real spin phase and the two boundary terms
@@ -8,8 +12,6 @@ by π. Its odd functions have period 2π, and the quarter turn squares to
 minus the identity. The real change of phase respects the integral pairing.
 -/
 
-noncomputable section
-set_option autoImplicit false
 namespace Twisted.Phase
 open MeasureTheory Radial.Scaled
 
@@ -107,7 +109,7 @@ theorem pairing_S (hu : SpinOdd u) (hv : SpinOdd v) : pairing (S u) (S v) = pair
   have hp : 0 < Real.sqrt 2 := by positivity
   field_simp
   rw [Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 2)]
-  ring
+  poly_close
 
 theorem pairing_Sadj (hu : SpinOdd u) (hv : SpinOdd v) :
     pairing (Sadj u) (Sadj v) = pairing u v := by
@@ -117,26 +119,7 @@ theorem pairing_Sadj (hu : SpinOdd u) (hv : SpinOdd v) :
   have hp : 0 < Real.sqrt 2 := by positivity
   field_simp
   rw [Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 2)]
-  ring
-
-theorem S_Sadj (hu : SpinOdd u) : S (Sadj u) = u := by
-  funext x
-  rw [S,Sadj_quarter hu,Sadj]
-  have hp : 0 < Real.sqrt 2 := by positivity
-  field_simp
-  rw [Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 2)]
-  ring
-
-theorem Sadj_S (hu : SpinOdd u) : Sadj (S u) = u := by
-  funext x
-  rw [Sadj,S_quarter hu,S]
-  have hp : 0 < Real.sqrt 2 := by positivity
-  field_simp
-  rw [Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 2)]
-  ring
-
-theorem adjoint (hu : SpinOdd u) (hv : SpinOdd v) : pairing (S u) v = pairing u (Sadj v) := by
-  simpa only [S_Sadj hv] using pairing_S hu hv.dual
+  poly_close
 
 def boundary (u v w : ℝ → ℝ) : ℝ :=
   2 * (∫ x in (0:ℝ)..2*Real.pi, u x ^ 2 + 2 * v x * w x - v x ^ 2) / (2*Real.pi)
@@ -169,52 +152,17 @@ theorem phase_cos (θ x : ℝ) :
     shift (Real.pi/4) (Sadj (fun t => Real.cos (t+θ))) x = Real.sin (x+θ) := by
   unfold shift Sadj T
   dsimp only [shift]
-  rw [show x + Real.pi/4 + Real.pi/2 + θ = (x+θ + Real.pi/4) + Real.pi/2 by ring,
-    show x + Real.pi/4 + θ = (x+θ) + Real.pi/4 by ring,
+  rw [show x + Real.pi/4 + Real.pi/2 + θ = (x+θ + Real.pi/4) + Real.pi/2 by poly_close,
+    show x + Real.pi/4 + θ = (x+θ) + Real.pi/4 by poly_close,
     Real.cos_add_pi_div_two,Real.sin_add (x+θ),Real.cos_add (x+θ),
     Real.cos_pi_div_four,Real.sin_pi_div_four]
   have hp : 0 < Real.sqrt 2 := by positivity
   field_simp
-  ring
+  poly_close
 
 /-- The unique odd primitive. Evaluating the half-period integral avoids
 choosing an arbitrary additive constant. -/
 def Kinv (u : ℝ → ℝ) (x : ℝ) := -(∫ t in x..x+Real.pi, u t)/2
-
-theorem SpinOdd.primitive (hu : SpinOdd u) (x : ℝ) : HasDerivAt (Kinv u) (u x) x := by
-  let H := fun t : ℝ => ∫ y in (0:ℝ)..t, u y
-  have heq : Kinv u = fun t => -(H (t+Real.pi) - H t)/2 := by
-    funext t
-    unfold H Kinv
-    have h := intervalIntegral.integral_add_adjacent_intervals
-      (hu.continuous.intervalIntegrable (μ:=volume) 0 t)
-      (hu.continuous.intervalIntegrable t (t+Real.pi))
-    rw [← h, add_sub_cancel_left]
-  rw [heq]
-  have h₁ : HasDerivAt H (u x) x := (hu.continuous.integral_hasStrictDerivAt 0 x).hasDerivAt
-  have hplus : HasDerivAt H (u (x+Real.pi)) (x+Real.pi) :=
-    (hu.continuous.integral_hasStrictDerivAt 0 (x+Real.pi)).hasDerivAt
-  have h₂ := hplus.comp x ((hasDerivAt_id' x).add_const Real.pi)
-  simp only [Function.comp_def] at h₂
-  have h := ((h₂.fun_sub h₁).neg).div_const 2
-  rw [show -(u (x+Real.pi) * 1 - u x)/2 = u x by rw [hu.anti]; ring] at h
-  exact h
-
-theorem SpinOdd.inverse (hu : SpinOdd u) : SpinOdd (Kinv u) := by
-  refine ⟨continuous_iff_continuousAt.mpr (fun x => (hu.primitive x).continuousAt),?_⟩
-  intro x
-  unfold Kinv
-  rw [← intervalIntegral.integral_comp_add_right (a:=x) (b:=x+Real.pi) u Real.pi]
-  simp_rw [hu.anti]
-  rw [intervalIntegral.integral_neg]
-  ring
-
-theorem SpinOdd.inverse_deriv (hu : SpinOdd u) (hd : Differentiable ℝ u)
-    (hc : Continuous (deriv u)) : Kinv (deriv u) = u := by
-  funext x
-  rw [Kinv,intervalIntegral.integral_eq_sub_of_hasDerivAt
-    (fun t _ => (hd t).hasDerivAt) (hc.intervalIntegrable _ _),hu.anti]
-  ring
 
 theorem Kinv_cos (θ x : ℝ) :
     Kinv (fun t => Real.cos (t+θ)) x = Real.sin (x+θ) := by
@@ -250,7 +198,7 @@ theorem slope_pairings (h₁ : y₁ = Y1 y₂) (h₂ : ∀ x, y₂ x = Real.cos 
         intro x _
         dsimp only [c0]
         rw [Kinv_sin]
-        ring
+        poly_close
       _ = _ := by rw [Polar.cos_mass]
   · calc
       _ = slope 0 * (∫ x in (0:ℝ)..2*Real.pi, Real.sin (x+θ)^2) := by
@@ -259,7 +207,7 @@ theorem slope_pairings (h₁ : y₁ = Y1 y₂) (h₂ : ∀ x, y₂ x = Real.cos 
         intro x _
         dsimp only [dPi]
         rw [Kinv_cos]
-        ring
+        poly_close
       _ = _ := by rw [Polar.sin_mass]
 
 theorem slope_products (h₁ : y₁ = Y1 y₂) (h₂ : ∀ x, y₂ x = Real.cos (x+θ)) :
@@ -267,31 +215,7 @@ theorem slope_products (h₁ : y₁ = Y1 y₂) (h₂ : ∀ x, y₂ x = Real.cos 
     -16 * pairing (dPi y₂) y₁ / (2*Real.pi) = -8*slope 0 := by
   obtain ⟨ha,hb⟩ := slope_pairings h₁ h₂
   rw [ha,hb]
-  constructor <;> field_simp [Real.pi_ne_zero] <;> ring
-
-theorem slope_values (h₁ : y₁ = Y1 y₂) (h₂ : ∀ x, y₂ x = Real.cos (x+θ)) :
-    16 * pairing (c0 y₁) y₂ / (2*Real.pi) = -144/5 ∧
-    -16 * pairing (dPi y₂) y₁ / (2*Real.pi) = 144/5 := by
-  obtain ⟨ha,hb⟩ := slope_products h₁ h₂
-  rw [ha,hb,slope_left]
-  norm_num
-
-theorem gaugeAt_of_phase {d₀ : Data} {A : FieldOnCylinder} {q : Label} {D : ℝ → ℝ}
-    (hD : ∀ t ∈ Set.Icc 0 Real.pi, ContDiffAt ℝ 2 D t)
-    (hmean : ∀ t, regular t →
-      (∫ s in (0:ℝ)..(2*Real.pi), d₀.Q t (d₀.b.φ s q)) / (2*Real.pi) =
-        A t q + deriv (deriv D) t / 4)
-    (hu : SpinOdd u) (hv : SpinOdd v) (hw : SpinOdd w)
-    (hzero : D 0 = boundary u v w)
-    (hpi : D Real.pi = boundary (shift (Real.pi/4) (S u))
-      (shift (Real.pi/4) (Sadj v)) (shift (Real.pi/4) (Sadj w)))
-    (h₁ : y₁ = Y1 y₂) (h₂ : ∀ x, y₂ x = Real.cos (x+θ))
-    (hl : deriv D 0 = 16 * pairing (c0 y₁) y₂ / (2*Real.pi))
-    (hr : deriv D Real.pi = -16 * pairing (dPi y₂) y₁ / (2*Real.pi)) :
-    Polar.GaugeAt d₀ A q := by
-  obtain ⟨ha,hb⟩ := slope_products h₁ h₂
-  exact ⟨D,hD,hmean,hpi.trans ((boundary_phase hu hv hw).trans hzero.symm),
-    hl.trans ha,hr.trans hb⟩
+  constructor <;> field_simp [Real.pi_ne_zero] <;> poly_close
 
 theorem harmonic_derivatives (h₁ : y₁ = Y1 y₂) (h₂ : ∀ x, y₂ x = Real.cos (x+θ))
     (x : ℝ) : HasDerivAt y₁ (y₂ x) x ∧ HasDerivAt y₂ (-y₁ x) x := by
@@ -299,58 +223,8 @@ theorem harmonic_derivatives (h₁ : y₁ = Y1 y₂) (h₂ : ∀ x, y₂ x = Rea
   have h := (hasDerivAt_id' x).add_const θ
   exact ⟨by simpa using h.sin, by simpa using h.cos⟩
 
-theorem deriv_shift (hu : Differentiable ℝ u) (t : ℝ) :
-    deriv (shift t u) = shift t (deriv u) := by
-  funext x
-  have h := (hu (x+t)).hasDerivAt.comp x ((hasDerivAt_id' x).add_const t)
-  simpa [shift,Function.comp_def] using h.deriv
-
-theorem deriv_S (hu : Differentiable ℝ u) :
-    deriv (S u) = S (deriv u) := by
-  funext x
-  have h := (hu (x+Real.pi/2)).hasDerivAt.comp x ((hasDerivAt_id' x).add_const (Real.pi/2))
-  simpa only [Function.comp_def,mul_one] using
-    ((h.fun_sub (hu x).hasDerivAt).div_const (Real.sqrt 2)).deriv
-
-theorem deriv_Sadj (hu : Differentiable ℝ u) :
-    deriv (Sadj u) = Sadj (deriv u) := by
-  funext x
-  have h := (hu (x+Real.pi/2)).hasDerivAt.comp x ((hasDerivAt_id' x).add_const (Real.pi/2))
-  simpa only [Function.comp_def,mul_one] using
-    ((h.neg.fun_sub (hu x).hasDerivAt).div_const (Real.sqrt 2)).deriv
-
-theorem Kinv_shift (u : ℝ → ℝ) (t : ℝ) :
-    Kinv (shift t u) = shift t (Kinv u) := by
-  funext x
-  unfold shift Kinv
-  rw [intervalIntegral.integral_comp_add_right u t,add_right_comm x Real.pi t]
-
-theorem Kinv_S (hu : SpinOdd u) : Kinv (S u) = S (Kinv u) := by
-  funext x
-  unfold S T
-  rw [← Kinv_shift]
-  unfold Kinv
-  rw [intervalIntegral.integral_div,intervalIntegral.integral_sub
-    ((hu.translate (Real.pi/2)).continuous.intervalIntegrable _ _) (hu.continuous.intervalIntegrable _ _)]
-  ring
-
-theorem Kinv_Sadj (hu : SpinOdd u) : Kinv (Sadj u) = Sadj (Kinv u) := by
-  funext x
-  unfold Sadj T
-  rw [← Kinv_shift]
-  unfold Kinv
-  rw [intervalIntegral.integral_div,intervalIntegral.integral_sub
-    ((hu.translate (Real.pi/2)).continuous.neg.intervalIntegrable _ _) (hu.continuous.intervalIntegrable _ _),
-    intervalIntegral.integral_neg]
-  ring
-
 /-- The actual left-end gauge coefficient on one orbit. -/
 def a0 (u : ℝ → ℝ) (x : ℝ) := -Kinv (Kinv u) x / 2
-
-theorem a0_S (hu : SpinOdd u) : a0 (S u) = S (a0 u) := by
-  funext x
-  simp only [a0,Kinv_S hu,Kinv_S hu.inverse,S,T,shift]
-  ring
 
 open Hopf
 
@@ -410,4 +284,295 @@ theorem I_endPlus (hi : SpinI ψ) {F : Label → ℝ}
     ((h'.fun_sub (hd q).hasDerivAt).div_const (Real.sqrt 2)).deriv
 
 end Twisted.Phase
-end
+
+/-!
+# The round gauge of Sections 5 and 9
+
+The arguments Fp and Y₁ are already in common labels. The profile c
+contains its simple pole at the left end, and d the analogous one at
+the right end. Only interior values are used for these two functions.
+-/
+
+namespace Twisted.Gauge9
+open Kernel9 Filter Topology
+open scoped ContDiff
+
+def generatorJ (x : Atlas.X) : Atlas.X := ![-x 2,-x 3,x 0,x 1]
+
+def rotateJ (u : ℝ) (x : Atlas.X) : Atlas.X :=
+  Real.cos u • x + Real.sin u • generatorJ x
+
+theorem rotateJ_sq (u : ℝ) (x : Atlas.X) :
+    (∑ i, rotateJ u x i ^ 2) = ∑ i, x i ^ 2 := by
+  have h₁ : (rotateJ u x 0)^2 + (rotateJ u x 2)^2 = x 0^2 + x 2^2 := by
+    simpa [rotateJ,generatorJ,sub_eq_add_neg] using Hopf.rotate_pair u (x 0) (x 2)
+  have h₂ : (rotateJ u x 1)^2 + (rotateJ u x 3)^2 = x 1^2 + x 3^2 := by
+    simpa [rotateJ,generatorJ,sub_eq_add_neg] using Hopf.rotate_pair u (x 1) (x 3)
+  simp only [Fin.sum_univ_succ]
+  change (rotateJ u x 0)^2 + ((rotateJ u x 1)^2 + ((rotateJ u x 2)^2 +
+      ((rotateJ u x 3)^2 + 0))) =
+    x 0 ^ 2 + (x 1 ^ 2 + (x 2 ^ 2 + (x 3 ^ 2 + 0)))
+  linarith only [h₁,h₂]
+
+def spinJ (u : ℝ) (q : Label) : Label := ⟨rotateJ u q.val,(rotateJ_sq u q.val).trans q.property⟩
+
+def I (F : Label → ℝ) := along End8.spinI F
+def J (F : Label → ℝ) := along spinJ F
+def K (F : Label → ℝ) := along Hopf.spin F
+
+def χ (t : ℝ) := Real.smoothTransition (2-4*t)
+def z (t : ℝ) := Hopf.ρ t ^ 2
+def f₁sq (t : ℝ) := Radial.Scaled.a (Radial.Scaled.radialMap t)
+def f₂sq (t : ℝ) := f₁sq (Real.pi-t)
+
+def g₁ (u : ℝ) := 3/4 - 1 / (4*(z u+4))
+def g₂ (u : ℝ) := 1 + (z u)^2 / (4*z u+1)
+def G₁ (t : ℝ) := -(Hopf.ρ t)⁻¹/2 + ∫ u in (0:ℝ)..t, g₁ u
+def G₂ (t : ℝ) := ∫ u in (0:ℝ)..t, g₂ u
+
+def A (Fm : Label → ℝ) (q : Label) : ℝ := -U Fm q / 2
+def R (Fp : Label → ℝ) (q : Label) : ℝ := U Fp q / 2
+
+def c₀ (Y₁ : Label → ℝ) (q : Label) : ℝ :=
+  -Radial.Scaled.slope 0 * primitive Y₁ q
+def dπ (Y₂ : Label → ℝ) (q : Label) : ℝ :=
+  Radial.Scaled.slope 0 * primitive Y₂ q
+
+def a (Fm Fp : Label → ℝ) (t : ℝ) (q : Label) : ℝ :=
+  -(deriv bMinus t * U Fm q + deriv bPlus t * U Fp q) / 2
+
+def b (Fm Fp : Label → ℝ) (t : ℝ) (q : Label) : ℝ :=
+  (bMinus t * primitive Fm q + bPlus t * primitive Fp q) / 2
+
+def c (Fm Fp Y₁ _Y₂ : Label → ℝ) (t : ℝ) (q : Label) : ℝ :=
+  χ t * (-G₁ t * I (A Fm) q + c₀ Y₁ q) + χ (Real.pi-t) * G₂ (Real.pi-t) * I (R Fp) q
+
+def d (Fm Fp _Y₁ Y₂ : Label → ℝ) (t : ℝ) (q : Label) : ℝ :=
+  χ t * (-G₂ t * J (A Fm) q) + χ (Real.pi-t) * (G₁ (Real.pi-t) * J (R Fp) q + dπ Y₂ q)
+
+def TI (Fm Fp Y₁ Y₂ : Label → ℝ) (t : ℝ) (q : Label) : ℝ :=
+  f₁sq t * deriv (fun u => c Fm Fp Y₁ Y₂ u q) t + I (a Fm Fp t) q
+
+def TJ (Fm Fp Y₁ Y₂ : Label → ℝ) (t : ℝ) (q : Label) : ℝ :=
+  f₂sq t * deriv (fun u => d Fm Fp Y₁ Y₂ u q) t + J (a Fm Fp t) q
+
+def LKI (Fm Fp Y₁ Y₂ : Label → ℝ) (t : ℝ) (q : Label) : ℝ :=
+  I (b Fm Fp t) q + f₁sq t * K (c Fm Fp Y₁ Y₂ t) q + 2*(1-f₁sq t)*d Fm Fp Y₁ Y₂ t q
+
+def LKJ (Fm Fp Y₁ Y₂ : Label → ℝ) (t : ℝ) (q : Label) : ℝ :=
+  J (b Fm Fp t) q + f₂sq t * K (d Fm Fp Y₁ Y₂ t) q - 2*(1-f₂sq t)*c Fm Fp Y₁ Y₂ t q
+
+variable {t : ℝ}
+
+theorem reflected_regular (ht : regular t) : regular (Real.pi-t) :=
+  ⟨sub_pos.mpr ht.2,sub_lt_self _ ht.1⟩
+
+theorem z_pos (ht : regular t) : 0 < z t := sq_pos_of_pos (Hopf.ρ_pos ht)
+
+theorem f₁sq_eq (ht : regular t) :
+    f₁sq t = z t * (z t+4) / ((z t)^2 + 4*z t + 1) := by
+  have hr := Hopf.ρ_pos ht
+  have hx : Radial.Scaled.radialMap t = Hopf.ρ t / (1+Hopf.ρ t) := by
+    have hc := Real.cos_pos_of_mem_Ioo (Hopf.half_mem ht)
+    have hd := Radial.Scaled.radial_den (Set.Icc_subset_uIcc ⟨ht.1.le,ht.2.le⟩)
+    apply (eq_div_iff (show 1+Hopf.ρ t ≠ 0 by positivity)).mpr
+    rw [Radial.Scaled.radialMap, Hopf.ρ, Real.tan_eq_sin_div_cos]
+    field_simp
+    poly_close
+  have he : 1 - Hopf.ρ t / (1+Hopf.ρ t) = 1 / (1+Hopf.ρ t) := by field_simp; poly_close
+  rw [f₁sq,hx]
+  unfold Radial.Scaled.a Radial.Scaled.U Radial.Scaled.F Radial.Scaled.P Radial.Scaled.s z
+  rw [he]
+  field_simp
+  poly_close
+
+theorem f₂sq_eq (ht : regular t) :
+    f₂sq t = (4*z t+1) / ((z t)^2 + 4*z t + 1) := by
+  have hz := z_pos ht
+  have he : z (Real.pi-t) = (z t)⁻¹ := by rw [z,Hopf.ρ_reflect,inv_pow,z]
+  rw [f₂sq,f₁sq_eq (reflected_regular ht),he]
+  field_simp
+  poly_close
+
+theorem f₁sq_pos (ht : regular t) : 0 < f₁sq t := by
+  have hz := z_pos ht
+  rw [f₁sq_eq ht]
+  positivity
+
+theorem f₂sq_pos (ht : regular t) : 0 < f₂sq t :=
+  f₁sq_pos (reflected_regular ht)
+
+theorem f₂sq_reflect (t : ℝ) : f₂sq (Real.pi-t) = f₁sq t := by rw [f₂sq,sub_sub_cancel]
+
+theorem z_continuous : ContinuousOn z (Set.Ioo (-Real.pi) Real.pi) := by
+  intro y hy
+  have hc := Real.cos_pos_of_mem_Ioo (x := y/2) ⟨by linarith [hy.1],by linarith [hy.2]⟩
+  exact (((Real.hasDerivAt_tan hc.ne').continuousAt.comp
+    (f := fun s => s/2) (continuousAt_id.div_const 2)).pow 2).continuousWithinAt
+
+private theorem deriv_integral {g : ℝ → ℝ} (ht : regular t)
+    (h : ContinuousOn g (Set.Ioo (-Real.pi) Real.pi)) :
+    HasDerivAt (fun u => ∫ y in (0:ℝ)..u, g y) (g t) t := by
+  have hs : Set.Icc 0 t ⊆ Set.Ioo (-Real.pi) Real.pi :=
+    Set.Icc_subset_Ioo (neg_lt_zero.mpr Real.pi_pos) ht.2
+  have hm : t ∈ Set.Ioo (-Real.pi) Real.pi := hs ⟨ht.1.le,le_rfl⟩
+  apply intervalIntegral.integral_hasDerivAt_right
+  · exact (h.mono hs).intervalIntegrable_of_Icc ht.1.le
+  · exact ContinuousOn.stronglyMeasurableAtFilter isOpen_Ioo h t hm
+  · exact h.continuousAt (isOpen_Ioo.mem_nhds hm)
+
+theorem G₁_derivative (ht : regular t) : HasDerivAt G₁ (f₁sq t)⁻¹ t := by
+  have hc : ContinuousOn g₁ (Set.Ioo (-Real.pi) Real.pi) := by
+    unfold g₁
+    refine continuousOn_const.sub (continuousOn_const.div
+      (continuousOn_const.mul (z_continuous.add continuousOn_const)) ?_)
+    intro u _
+    unfold z
+    positivity
+  have hp := Hopf.ρ_pos ht
+  have hd := (((Hopf.ρ_hasDerivAt ht).inv hp.ne').neg.div_const 2).add (deriv_integral ht hc)
+  apply hd.congr_deriv
+  rw [f₁sq_eq ht]
+  unfold g₁ Hopf.slope z
+  field_simp
+  poly_close
+
+theorem G₂_derivative (ht : regular t) : HasDerivAt G₂ (f₂sq t)⁻¹ t := by
+  have hc : ContinuousOn g₂ (Set.Ioo (-Real.pi) Real.pi) := by
+    unfold g₂
+    refine continuousOn_const.add ((z_continuous.pow 2).div
+      ((continuousOn_const.mul z_continuous).add continuousOn_const) ?_)
+    intro u _
+    unfold z
+    positivity
+  apply (deriv_integral ht hc).congr_deriv
+  rw [f₂sq_eq ht,g₂]
+  have hz := z_pos ht
+  field_simp
+  poly_close
+
+theorem χ_one (ht : t ≤ 1/4) : χ t = 1 :=
+  Real.smoothTransition.one_of_one_le (by linarith)
+
+theorem χ_zero (ht : 1/2 ≤ t) : χ t = 0 :=
+  Real.smoothTransition.zero_of_nonpos (by linarith)
+
+variable (Fm Fp Y₁ Y₂ : Label → ℝ)
+
+theorem a_left (ht : t < 1/4) : a Fm Fp t = A Fm := by
+  have hm : bMinus =ᶠ[𝓝 t] id := by
+    filter_upwards [Iio_mem_nhds ht] with y hy
+    exact bMinus_left hy.le
+  have hp : bPlus =ᶠ[𝓝 t] (fun _ => (0:ℝ)) := by
+    filter_upwards [Iio_mem_nhds ht] with y hy
+    exact (left_profiles hy).2.1
+  funext q
+  simp only [a,A,hm.deriv_eq,hp.deriv_eq,deriv_id,deriv_const,one_mul,zero_mul,add_zero]
+
+theorem a_right (ht : Real.pi-1/4 < t) : a Fm Fp t = R Fp := by
+  have hm : bMinus =ᶠ[𝓝 t] (fun _ => (0:ℝ)) := by
+    filter_upwards [Ioi_mem_nhds ht] with y hy
+    exact (right_profiles hy).1
+  have hp : bPlus =ᶠ[𝓝 t] (fun y => Real.pi-y) := by
+    filter_upwards [Ioi_mem_nhds ht] with y hy
+    exact bPlus_right hy.le
+  funext q
+  rw [a,hm.deriv_eq,hp.deriv_eq,deriv_const,((hasDerivAt_id' t).const_sub Real.pi).deriv,R]
+  ring
+
+theorem c_left (ht : t < 1/4) (q : Label) :
+    c Fm Fp Y₁ Y₂ t q = -G₁ t * I (A Fm) q + c₀ Y₁ q := by
+  simp only [c,χ_one ht.le,χ_zero (by linarith [Real.pi_gt_three] : 1/2 ≤ Real.pi-t),
+    one_mul,zero_mul,add_zero]
+
+theorem d_left (ht : t < 1/4) (q : Label) :
+    d Fm Fp Y₁ Y₂ t q = -G₂ t * J (A Fm) q := by
+  simp only [d,χ_one ht.le,χ_zero (by linarith [Real.pi_gt_three] : 1/2 ≤ Real.pi-t),
+    one_mul,zero_mul,add_zero]
+
+theorem c_right (ht : Real.pi-1/4 < t) (q : Label) :
+    c Fm Fp Y₁ Y₂ t q = G₂ (Real.pi-t) * I (R Fp) q := by
+  simp only [c,χ_one (by linarith : Real.pi-t ≤ 1/4),
+    χ_zero (by linarith [Real.pi_gt_three] : 1/2 ≤ t),one_mul,zero_mul,zero_add]
+
+theorem d_right (ht : Real.pi-1/4 < t) (q : Label) :
+    d Fm Fp Y₁ Y₂ t q = G₁ (Real.pi-t) * J (R Fp) q + dπ Y₂ q := by
+  simp only [d,χ_one (by linarith : Real.pi-t ≤ 1/4),
+    χ_zero (by linarith [Real.pi_gt_three] : 1/2 ≤ t),one_mul,zero_mul,zero_add]
+
+theorem left_collar (ht : regular t) (hl : t < 1/4) (q : Label) :
+    TI Fm Fp Y₁ Y₂ t q = 0 ∧ TJ Fm Fp Y₁ Y₂ t q = 0 := by
+  have hc : (fun u => c Fm Fp Y₁ Y₂ u q) =ᶠ[𝓝 t]
+      (fun u => (-G₁) u * I (A Fm) q + c₀ Y₁ q) := by
+    filter_upwards [Iio_mem_nhds hl] with u hu using c_left Fm Fp Y₁ Y₂ hu q
+  have hd : (fun u => d Fm Fp Y₁ Y₂ u q) =ᶠ[𝓝 t]
+      (fun u => (-G₂) u * J (A Fm) q) := by
+    filter_upwards [Iio_mem_nhds hl] with u hu using d_left Fm Fp Y₁ Y₂ hu q
+  constructor
+  · rw [TI,a_left Fm Fp hl,hc.deriv_eq,
+      (((G₁_derivative ht).neg.mul_const (I (A Fm) q)).add_const (c₀ Y₁ q)).deriv]
+    field_simp [(f₁sq_pos ht).ne']
+    poly_close
+  · rw [TJ,a_left Fm Fp hl,hd.deriv_eq,((G₂_derivative ht).neg.mul_const (J (A Fm) q)).deriv]
+    field_simp [(f₂sq_pos ht).ne']
+    poly_close
+
+theorem right_collar (ht : regular t) (hr : Real.pi-1/4 < t) (q : Label) :
+    TI Fm Fp Y₁ Y₂ t q = 0 ∧ TJ Fm Fp Y₁ Y₂ t q = 0 := by
+  have hc : (fun u => c Fm Fp Y₁ Y₂ u q) =ᶠ[𝓝 t]
+      (fun u => (G₂ ∘ fun y => Real.pi-y) u * I (R Fp) q) := by
+    filter_upwards [Ioi_mem_nhds hr] with u hu using c_right Fm Fp Y₁ Y₂ hu q
+  have hd : (fun u => d Fm Fp Y₁ Y₂ u q) =ᶠ[𝓝 t]
+      (fun u => (G₁ ∘ fun y => Real.pi-y) u * J (R Fp) q + dπ Y₂ q) := by
+    filter_upwards [Ioi_mem_nhds hr] with u hu using d_right Fm Fp Y₁ Y₂ hu q
+  have h₁ := (G₁_derivative (reflected_regular ht)).comp t
+    (h := fun u : ℝ => Real.pi-u) ((hasDerivAt_id' t).const_sub Real.pi)
+  have h₂ := (G₂_derivative (reflected_regular ht)).comp t
+    (h := fun u : ℝ => Real.pi-u) ((hasDerivAt_id' t).const_sub Real.pi)
+  constructor
+  · rw [TI,a_right Fm Fp hr,hc.deriv_eq,(h₂.mul_const (I (R Fp) q)).deriv]
+    simp only [f₂sq_reflect]
+    field_simp [(f₁sq_pos ht).ne']
+    poly_close
+  · rw [TJ,a_right Fm Fp hr,hd.deriv_eq,((h₁.mul_const (J (R Fp) q)).add_const (dπ Y₂ q)).deriv]
+    have he : f₁sq (Real.pi-t) = f₂sq t := rfl
+    rw [he]
+    field_simp [(f₂sq_pos ht).ne']
+    poly_close
+
+/-- The gauge in the flat plane removes all three of its entries. -/
+theorem TT (t : ℝ) (q : Label) :
+    2 * deriv (fun u => a Fm Fp u q) t = kTT Fm Fp t q := by
+  have hm := (contDiff_infty_iff_deriv.mp bMinus_smooth).2.differentiable (by simp) t
+  have hp := (contDiff_infty_iff_deriv.mp bPlus_smooth).2.differentiable (by simp) t
+  have hd := (((hm.hasDerivAt.mul_const (U Fm q)).fun_add
+    (hp.hasDerivAt.mul_const (U Fp q))).neg.div_const 2).deriv
+  change deriv (fun u => a Fm Fp u q) t = _ at hd
+  rw [hd, kTT, secondD, secondD]
+  poly_close
+
+theorem TK (hm : Continuous Fm) (hom : Kernel9.Odd Fm)
+    (hp : Continuous Fp) (hop : Kernel9.Odd Fp) (t : ℝ) (q : Label) :
+    deriv (fun u => b Fm Fp u q) t + K (a Fm Fp t) q = 0 := by
+  have hd := (((bMinus_smooth.differentiable (by simp) t).hasDerivAt.mul_const
+    (primitive Fm q)).fun_add
+    ((bPlus_smooth.differentiable (by simp) t).hasDerivAt.mul_const
+    (primitive Fp q))).div_const 2
+  have he := ((((U_hasDerivAt hm hom q 0).const_mul (deriv bMinus t)).fun_add
+    ((U_hasDerivAt hp hop q 0).const_mul (deriv bPlus t))).neg.div_const 2).deriv
+  have hd := hd.deriv
+  change deriv (fun u => b Fm Fp u q) t = _ at hd
+  change K (a Fm Fp t) q = _ at he
+  rw [hd, he, Hopf.spin_zero]
+  poly_close
+
+theorem KK (hm : Continuous Fm) (hom : Kernel9.Odd Fm)
+    (hp : Continuous Fp) (hop : Kernel9.Odd Fp) (t : ℝ) (q : Label) :
+    2 * K (b Fm Fp t) q = kXX Fm Fp t q := by
+  have he := ((((primitive_hasDerivAt hm hom q 0).const_mul (bMinus t)).fun_add
+    ((primitive_hasDerivAt hp hop q 0).const_mul (bPlus t))).div_const 2).deriv
+  change K (b Fm Fp t) q = _ at he
+  rw [he, Hopf.spin_zero, kXX]
+  ring
+
+end Twisted.Gauge9

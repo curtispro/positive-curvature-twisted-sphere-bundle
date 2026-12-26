@@ -1,27 +1,30 @@
 #!/usr/bin/env bash
-# Run inside the extracted project on a Linux x86-64 machine.
 set -euo pipefail
-cd -- "$(dirname -- "$0")"
-unset LEAN_PATH LEAN_SRC_PATH
-log="$PWD/Lean-run-$(date +%Y%m%d-%H%M%S)-$$.log"
-echo "Saving output to $log"
-(
-  set -euo pipefail
-  echo 'Checking prerequisites'
-  missing=()
-  for command_name in bash tar curl git python3 flock sha256sum zstd; do
-    if ! command -v "$command_name" >/dev/null; then missing+=("$command_name"); fi
-  done
-  if (( ${#missing[@]} )); then
-    printf 'Missing command: %s\n' "${missing[@]}"
-    echo 'Ubuntu package names include curl, git, python3, zstd and util-linux (flock).'
-    exit 2
-  fi
-  echo 'Checking source and exact arithmetic'
-  bash check.sh --source
-  echo 'Preparing Lean 4.24.0 and Mathlib'
-  bash LeanSetup.sh
-  echo 'Rebuilding the proof and auditing the closed theorems'
-  TWISTED_NO_CACHE=1 bash check.sh --release
-  bash VerifySurface.sh
-) 2>&1 | tee "$log"
+cd "$(dirname "$0")"
+setup=()
+build=()
+for arg in "$@"; do
+    case "$arg" in
+        --offline) setup=(--offline) ;;
+        --resume) build=(--resume) ;;
+        *) echo 'Usage: bash Run.sh [--offline] [--resume]' >&2; exit 2 ;;
+    esac
+done
+mkdir -p .lake
+exec 8>.lake/short-build.lock
+flock -n 8 || { echo 'A build is already running.' >&2; exit 1; }
+exec > >(tee .lake/verification.log) 2>&1
+sha256sum --check --strict --quiet checks/SHA256SUMS
+bash LeanSetup.sh "${setup[@]}"
+export PATH="$PWD/.lean-runtime/lean-4.24.0-linux/bin:$HOME/.elan/bin:$PATH"
+export LEAN_NUM_THREADS=3
+export LEAN_PATH="$PWD/.lake/build/lib/lean"
+for p in "$PWD"/.lake/packages/{Cli,LeanSearchClient,Qq,aesop,batteries,importGraph,mathlib,plausible,proofwidgets}; do
+    export LEAN_PATH="$LEAN_PATH:$p/.lake/build/lib/lean"
+done
+python3 -B checks/replay.py
+python3 -B checks/build.py "${build[@]}"
+python3 -B checks/controls.py
+lean -s 65536 -j 2 --run checks/KernelReplay.lean Verification
+sha256sum --check --strict --quiet checks/SHA256SUMS
+echo 'The connected-sum proof passed the statement, axiom and kernel checks.'

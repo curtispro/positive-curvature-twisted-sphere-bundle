@@ -1,0 +1,335 @@
+TwistedLean v11.0.0, proof-term edition
+Verification record
+
+Lean 4.24.0 checked Twisted.Incidence.SumModel.positiveSectionalCurvature
+without hypotheses. The proof gives a single positive lower bound for
+every tangent two-plane in the project's radial connected sum.
+The interpretation of the formal definitions remains a separate question
+for mathematical review.
+
+Build and checks
+
+All 82 project modules in the Verification import closure compiled from
+source in a fresh project build tree. The toolchain and pinned external
+packages were shared with the Compact edition. After a final change to
+the grid proof, that module and all its dependents were rebuilt. The final
+runner used bash Run.sh --offline --resume. It reused those freshly compiled
+objects, recompiled Verification and ran the arithmetic, statement, axiom
+and negative checks. Lean then replayed project declarations over a fresh
+Mathlib environment. The default bash Run.sh builds all modules from source.
+
+Source build warnings
+None.
+
+Proof size
+
+Published v10.0.0 measured by the same default counter
+Reachable project declarations 9716, theorems 7181, distinct subexpressions summed per theorem proof 9022373
+Project modules 615, other reachable bodies 181776, total for all reachable bodies 9204149
+
+All 615 source files in the main import closure matched the public v10
+source tree. The proof count decreased by 2,550,267 (28.27%) from v10.
+The following additional comparison is against the intermediate working
+version TwistedLean-Compact.zip, SHA-256
+c605b554da36257967f288322247ca6c09decf6b21d14c8a592810c59e2d6c33.
+
+Both measurements use the same Lean toolchain, dependencies and counter.
+Start at the connected-sum theorem and follow the dependencies reported
+by Lean.CollectAxioms. For each reachable project theorem, traverse its
+body with Expr.forEach' and count distinct subexpressions in a separate
+Std.HashSet Expr. The sum includes compiler-generated auxiliary theorems.
+A repeated expression in different declarations counts once per declaration.
+The second line for each edition also includes other reachable project
+bodies, including definitions. These figures exclude external libraries.
+The separate full count covers the 82 project modules imported by, or
+equal to, Verification, whether or not each proof is needed by the main
+theorem. It counts each theorem name once. Two independent imports
+generate the equation lemma Twisted.End8.minus.eq_1, which lies outside
+the main dependency graph. The full count of theorem declarations agrees
+with the kernel replay in each edition.
+
+Compact
+Reachable project declarations 9476, theorems 6947, distinct subexpressions summed per theorem proof 8981710
+Project modules 79, other reachable bodies 181597, total for all reachable bodies 9163307
+All project modules 82, theorem declarations 8937, subexpressions summed over all proofs 9256801
+
+Proof-term edition
+Reachable project declarations 9793, theorems 7264, distinct subexpressions summed per theorem proof 6472106
+Project modules 79, other reachable bodies 181665, total for all reachable bodies 6653771
+All project modules 82, theorem declarations 9303, subexpressions summed over all proofs 6749596
+
+Reduction in reachable proof terms       2,509,604  (27.94%)
+Reduction including other bodies         2,509,536  (27.39%)
+Reduction over all theorem proofs        2,507,205  (27.09%)
+
+Largest reductions by module in the main theorem's proof dependencies
+
+Module                             Compact      Current     Removed
+Twisted.IntegralProof               889,643      182,867     706,776
+StepPole                            453,079       92,243     360,836
+FamPassKoszulBase                   343,772      187,280     156,492
+GeoKoszulGamma                      629,145      483,731     145,414
+GeoTensor                           314,211      197,936     116,275
+FamRightReduction                   144,938       79,350      65,588
+StepRealMoments                     134,241       70,272      63,969
+Section4                            381,217      320,272      60,945
+FamCoreBackLength                   225,844      168,394      57,450
+FamPassMix                          149,216       93,708      55,508
+FamPassTaylor                       140,511       85,607      54,904
+GeoAdjustCont                       181,335      135,647      45,688
+
+Source checks for charts and tangent pairs
+'ReleaseSanity.allCharts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ReleaseSanity.occupied' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ReleaseSanity.allTangentPairs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ReleaseSanity.dimensions' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ReleaseSanity.sanity' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+Final runner output
+Frozen statements, check files and version pins match. No flagged source token.
+Lean (version 4.24.0, x86_64-unknown-linux-gnu, commit 797c613eb9b6d4ec95db23e3e00af9ac6657f24b, Release)
+Lake version 5.0.0-src+797c613 (Lean version 4.24.0)
+Frozen statements, check files and version pins match. No flagged source token.
+All dependency commits agree with the lockfile.
+Toolchain and dependency checks passed.
+left weight 3 rank 10 normalized data [0, 0, 0, 1, 0, 0, 0, 0, 0, 0]
+left weight 1 rank 8 normalized data [0, 0, 0, 0, 0, 0, 0, 0, 1, 1]
+degree 44
+7 [1.110813464208615, 1.8496721335664108]
+Coordinate curvature with all four tilts gives the same minimum at 161 exact arguments.
+Both Lean coefficient vectors and all denominator scales agree.
+All 384 integer coefficients are positive. J > 75/64
+The two fixed polynomials agree with both derivations (45 and 25 coefficients).
+128 cell bounds agree. Rounded lower bound for J is 710887/640000 > 111/100.
+All 5,888 homogeneous coefficient signs and the denominator test pass.
+Polynomial transfer passes 324 rational four-turn checks at epsilon = 1/2.
+Arithmetic checks complete. Lean type checking is a separate step.
+[1/82] resumed Twisted.Band
+[2/82] resumed Twisted.Target
+[3/82] resumed Twisted.Interpolation
+[4/82] resumed Twisted.Geometry
+[5/82] resumed Twisted.Radial
+[6/82] resumed Twisted.Standard
+[7/82] resumed IncidenceCharts
+[8/82] resumed SumQuotient
+[9/82] resumed Twisted.Cylinder
+[10/82] resumed Twisted.FixedReference
+[11/82] resumed Twisted.Gram
+[12/82] resumed Twisted.IntegralProof
+[13/82] resumed Twisted.Moments
+[14/82] resumed Twisted.Conformal
+[15/82] resumed Twisted.TimeFTC
+[16/82] resumed Twisted.HopfCoords
+[17/82] resumed Twisted.EndTransfer
+[18/82] resumed Twisted.CoreDepth
+[19/82] resumed Twisted.CurvatureJet
+[20/82] resumed Twisted.JointSection
+[21/82] resumed Twisted.AbelRegularity
+[22/82] resumed Twisted.ChartLinear
+[23/82] resumed Twisted
+[24/82] resumed Section10
+[25/82] resumed Section6
+[26/82] resumed Section4
+[27/82] resumed FamBudget
+[28/82] resumed StepKernel
+[29/82] resumed FamBudgetPole
+[30/82] resumed StepEuler
+[31/82] resumed StepPole
+[32/82] resumed StepPhase
+[33/82] resumed FamReturn
+[34/82] resumed FamVelocity
+[35/82] resumed StepAction
+[36/82] resumed StepRealMoments
+[37/82] resumed StepMatched
+[38/82] resumed StepCommute
+[39/82] resumed StepMetricJet
+[40/82] resumed StepRight
+[41/82] resumed GeoLie
+[42/82] resumed GeoTensor
+[43/82] resumed GeoEndJets
+[44/82] resumed GeoKoszulGamma
+[45/82] resumed GeoAdjustCont
+[46/82] resumed FamCylinder
+[47/82] resumed FamReturnSmooth
+[48/82] resumed GeoCovariant
+[49/82] resumed FamTransfer
+[50/82] resumed FamBand
+[51/82] resumed FamBandPath
+[52/82] resumed FamCoframe
+[53/82] resumed FamBandPull
+[54/82] resumed FamFifteen
+[55/82] resumed FamMetric
+[56/82] resumed FamMixTensor
+[57/82] resumed FamRealMetricCorrection
+[58/82] resumed FamPassTaylor
+[59/82] resumed FamCoreRowData
+[60/82] resumed FamCoreBackLength
+[61/82] resumed FamPassTrace
+[62/82] resumed FamCoreBackContinuous
+[63/82] resumed FamLeafLinear
+[64/82] resumed FamPassMix
+[65/82] resumed FamPoleReverse
+[66/82] resumed FamRightRaw
+[67/82] resumed FamRightReduction
+[68/82] resumed FamEndIntervals
+[69/82] resumed FamRealMetricLink
+[70/82] resumed FamPassKoszulBase
+[71/82] resumed FamRayAdj
+[72/82] resumed FamEndFrameAtlas
+[73/82] resumed FamPassOrdinaryProbe
+[74/82] resumed FamPassStationary
+[75/82] resumed FamEndFrameRates
+[76/82] resumed Twisted.Solution
+[77/82] resumed TangentCoordinates
+[78/82] resumed BlowUpMetric
+[79/82] resumed SumPositive
+[80/82] resumed checks.Bridge
+[81/82] resumed checks.Vacuity
+[82/82] built Verification
+def Twisted.Incidence.incident : CP 2 × CP 1 → Prop :=
+fun r =>
+  Projectivization.rep r.1 0 * Projectivization.rep r.2 1 = Projectivization.rep r.1 1 * Projectivization.rep r.2 0
+@[reducible] def Twisted.Incidence.BlowUp : Type :=
+{ r // incident r }
+Twisted.Incidence.surfaceDiffeomorph : Surface ≃ₘ⟮𝓘(ℝ, X), 𝓘(ℝ, X)⟯ BlowUp
+Twisted.Incidence.exceptional : CP 1 ≃ₜ { r // blowDown r = center }
+Twisted.Incidence.offCenter : { r // blowDown r ≠ center } ≃ₜ { P // P ≠ center }
+def Twisted.Atlas.LC.nabla : LC.Symbols → (X → X) → (X → X) → X → X :=
+fun A U V p => (fderiv ℝ V p) (U p) + A p (U p) (V p)
+def Twisted.Atlas.LC.commutator : LC.Symbols → X → X → X → X → X :=
+fun A p i j l =>
+  LC.nabla A (LC.flatField i) (LC.nabla A (LC.flatField j) (LC.flatField l)) p -
+    LC.nabla A (LC.flatField j) (LC.nabla A (LC.flatField i) (LC.flatField l)) p
+def Twisted.Incidence.Metric.riemann : PSmoothMetric → (x : BlowUp) → PTang x → PTang x → PTang x → PTang x :=
+fun G x u v w =>
+  have g := PmetricCoeffs G;
+  LC.commutator (gammaVec g (inverseField g) (pref x)) (pos x) u v w
+positiveSectionalCurvature_uniform : ∃ G m M,
+  0 < m ∧
+    m ≤ M ∧
+      IsLeast (tangentValues G) m ∧
+        IsGreatest (tangentValues G) M ∧
+          ∀ (x : Surface) (u v : TangentSpace 𝓘(ℝ, X) x),
+            LinearIndependent ℝ ![u, v] →
+              0 < tangentGram G x u v ∧
+                m ≤ tangentSectional G x u v ∧
+                  tangentSectional G x u v ≤ M ∧
+                    m * tangentGram G x u v ≤ tangentCurvature G x u v u v ∧
+                      tangentCurvature G x u v u v ≤ M * tangentGram G x u v
+verifiedTangentMetric : ∃ G m,
+  0 < m ∧
+    IsMetric (metricCoeffs G) (inverseField (metricCoeffs G)) ∧
+      ∀ (x : Surface) (u v : TangentSpace 𝓘(ℝ, X) x),
+        LinearIndependent ℝ ![u, v] →
+          0 < ((G.inner x) u) u * ((G.inner x) v) v - ((G.inner x) u) v ^ 2 ∧
+            0 < ((G.inner x) u) (tangentRiemann G x u v v) ∧
+              m ≤
+                ((G.inner x) u) (tangentRiemann G x u v v) /
+                  (((G.inner x) u) u * ((G.inner x) v) v - ((G.inner x) u) v ^ 2)
+verifiedBlowUpMetric : ∃ G m,
+  0 < m ∧
+    IsMetric (PmetricCoeffs G) (inverseField (PmetricCoeffs G)) ∧
+      (∀ (c : Chart), ∃! A, LC.LeviCivita (PmetricCoeffs G) c A) ∧
+        ∀ (x : BlowUp) (u v : TangentSpace 𝓘(ℝ, X) x),
+          LinearIndependent ℝ ![u, v] →
+            0 < ((G.inner x) u) u * ((G.inner x) v) v - ((G.inner x) u) v ^ 2 ∧
+              0 < ((G.inner x) u) (riemann G x u v v) ∧
+                m ≤
+                  ((G.inner x) u) (riemann G x u v v) / (((G.inner x) u) u * ((G.inner x) v) v - ((G.inner x) u) v ^ 2)
+'verifiedSmoothMetric' depends on axioms: [propext, Classical.choice, Quot.sound]
+'verifiedTangentMetric' depends on axioms: [propext, Classical.choice, Quot.sound]
+'verifiedBlowUpMetric' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twisted.Incidence.surfaceDiffeomorph' depends on axioms: [propext, Classical.choice, Quot.sound]
+@[reducible] def Twisted.Incidence.SumModel.Piece : Type :=
+{ P // P ≠ center }
+inductive Twisted.Incidence.SumModel.Seam : Piece ⊕ Piece → Piece ⊕ Piece → Prop
+number of parameters: 0
+constructors:
+Twisted.Incidence.SumModel.Seam.glue : ∀ (r s : ℂ) (h : r ≠ 0 ∨ s ≠ 0),
+  Seam (Sum.inl (pt r s h)) (Sum.inr (pt (radial r s).1 (radial r s).2 ⋯))
+def Twisted.Incidence.SumModel.radial : ℂ → ℂ → ℂ × ℂ :=
+fun r s => (r / ↑(Complex.normSq r + Complex.normSq s), s / ↑(Complex.normSq r + Complex.normSq s))
+@[reducible] def Twisted.Incidence.SumModel.ConnectedSum : Type :=
+Quot Seam
+Twisted.Incidence.SumModel.radial_orientation {r s : ℂ} (h : r ≠ 0 ∨ s ≠ 0) :
+  LinearMap.det ↑(fderiv ℝ (fun z => radial z.1 z.2) (r, s)) < 0
+Twisted.Incidence.SumModel.twistedDiffeomorph : ConnectedSum ≃ₘ⟮𝓘(ℝ, X), 𝓘(ℝ, X)⟯ Surface
+def Twisted.Incidence.SumModel.sumRiemann : SumMetric → (x : ConnectedSum) → STang x → STang x → STang x → STang x :=
+fun G x u v w =>
+  let y := twistedDiffeomorph x;
+  have L := (differential x).trans (tangentCoordinates ⋯);
+  have g := sumCoeffs G;
+  L.symm
+    (LC.commutator (gammaVec g (inverseField g) (Quotient.out y).1) (↑(patch (Quotient.out y).1) y) (L u) (L v) (L w))
+verifiedConnectedSum : ∃ G m,
+  0 < m ∧
+    IsMetric (sumCoeffs G) (inverseField (sumCoeffs G)) ∧
+      (∀ (c : Chart), ∃! A, LC.LeviCivita (sumCoeffs G) c A) ∧
+        ∀ (x : ConnectedSum) (u v : TangentSpace 𝓘(ℝ, X) x),
+          LinearIndependent ℝ ![u, v] →
+            0 < ((G.inner x) u) u * ((G.inner x) v) v - ((G.inner x) u) v ^ 2 ∧
+              0 < ((G.inner x) u) (sumRiemann G x u v v) ∧
+                m ≤
+                  ((G.inner x) u) (sumRiemann G x u v v) /
+                    (((G.inner x) u) u * ((G.inner x) v) v - ((G.inner x) u) v ^ 2)
+'verifiedConnectedSum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twisted.Incidence.SumModel.positiveSectionalCurvature' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Twisted.Incidence.SumModel.twistedDiffeomorph' depends on axioms: [propext, Classical.choice, Quot.sound]
+'verifiedTwistedCoordinateGoal' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+Axiom audit passed for 10 declarations.
+Axiom audit passed for 10 declarations.
+Transitive axioms [propext, Classical.choice, Quot.sound]
+Expected rejection confirmed: Type mismatch, Twisted.Inward.standard_of_ordinary, Rejected dependency testOnlyUntrustedInput in shouldBeRejected
+Runtime-only declaration: Twisted.Longitude.modes._unsafe_rec
+Runtime-only declaration: Twisted.Radial.CellProof.value._unsafe_rec
+Runtime-only declaration: Twisted.Radial.CellProof.combine._unsafe_rec
+Runtime-only declaration: Twisted.Radial.CellProof.transform._unsafe_rec
+Runtime-only declaration: Twisted.Radial.CellProof.step._unsafe_rec
+Runtime-only declarations outside the replay: 5
+Replaying 13417 declarations, including 9303 theorem declarations.
+Checked 81 modules over Mathlib.
+Replayed Twisted.positiveSectionalCurvature with axioms #[propext, Classical.choice, Quot.sound]
+Replayed Twisted.positiveSectionalCurvature_intrinsic with axioms #[propext, Classical.choice, Quot.sound]
+Replayed Twisted.positiveSectionalCurvature_riemann with axioms #[propext, Classical.choice, Quot.sound]
+Replayed Twisted.Incidence.Metric.positiveSectionalCurvature with axioms #[propext, Classical.choice, Quot.sound]
+Replayed Twisted.Incidence.SumModel.twistedDiffeomorph with axioms #[propext, Classical.choice, Quot.sound]
+Replayed Twisted.Incidence.SumModel.positiveSectionalCurvature with axioms #[propext, Classical.choice, Quot.sound]
+Replayed verifiedConnectedSum with axioms #[propext, Classical.choice, Quot.sound]
+Replayed verifiedSmoothMetric with axioms #[propext, Classical.choice, Quot.sound]
+Replayed verifiedTangentMetric with axioms #[propext, Classical.choice, Quot.sound]
+Replayed verifiedBlowUpMetric with axioms #[propext, Classical.choice, Quot.sound]
+Replayed verifiedTwistedCoordinateGoal with axioms #[propext, Classical.choice, Quot.sound]
+Replayed ReleaseSanity.occupied with axioms #[propext, Quot.sound, Classical.choice]
+Replayed ReleaseSanity.dimensions with axioms #[propext, Quot.sound, Classical.choice]
+Replayed ReleaseSanity.allTangentPairs with axioms #[propext, Quot.sound, Classical.choice]
+Replayed ReleaseSanity.sanity with axioms #[propext, Classical.choice, Quot.sound]
+Replayed ReleaseSanity.allCharts with axioms #[propext, Classical.choice, Quot.sound]
+Replayed Twisted.Incidence.SumModel.radial_orientation with axioms #[propext, Classical.choice, Quot.sound]
+Transitive axioms of all 13417 replayed declarations: #[propext, Classical.choice, Quot.sound]
+Kernel replay succeeded.
+The connected-sum proof passed the statement, axiom and kernel checks.
+
+Comparison with the Compact edition
+
+In separate imported environments, compare the types of the main and
+auxiliary geometric results, statement checks, and their dependencies in
+the statements. Compare the reachable definition bodies as well. Exclude
+theorem proofs from this equality check, since these are the terms being
+shortened.
+
+Module counts 9149 9149
+Checked 259 types, including 109 definition bodies. Differences: 0
+
+Comparison with published v10
+
+The v10 comparison covers the coordinate, smooth, tangent, blow-up and
+connected-sum statements, the radial orientation and the diffeomorphism.
+Four renamed auxiliary proof references were matched by identical types.
+
+Module counts 9682 9146
+Identical auxiliary theorem types: Twisted.Atlas.mixedGamma._proof_1 -> Twisted.Atlas.quadraticAt._proof_1
+Identical auxiliary theorem types: Twisted.Atlas.LC.LeviCivita._proof_1 -> Twisted.Atlas.tangentGram._proof_1
+Identical auxiliary theorem types: Twisted.Atlas.LC.LeviCivita._proof_2 -> Twisted.Atlas.tangentGram._proof_2
+Identical auxiliary theorem types: Twisted.Atlas.LC.LeviCivita._proof_3 -> Twisted.Atlas.tangentGram._proof_3
+Checked 195 types, including 91 definition bodies. Differences: 0

@@ -1,0 +1,47 @@
+name: Publish verified Lean sources v11.0.0
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-11.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  check-source:
+    if: github.repository == 'curtispro/positive-curvature-twisted-sphere-bundle' && github.event.before == '62a304f2d26251d65f5e0b72a5c5de1a1d267895'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check the locally verified release files
+        run: |
+          echo '4ba24bb7b06611397819c5ca4cfd47251355e8e2a5edd0be63f3a319b8623987  checks/SHA256SUMS' | sha256sum --check --strict
+          sha256sum --check --strict --quiet checks/SHA256SUMS
+          grep -Fx 'Kernel replay succeeded.' VERIFIED.txt
+          grep -Fx 'Replayed Twisted.Incidence.SumModel.positiveSectionalCurvature with axioms #[propext, Classical.choice, Quot.sound]' VERIFIED.txt
+
+  release:
+    needs: check-source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Release only this version of the verified project
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: 'Positive Sectional Curvature on CP² # C︦P︦² — A Lean 4 Formalization'
+          NOTES: |
+            This version reduces the proof terms for the connected-sum theorem and its dependencies by **28.27%** compared with v10.0.0. The count falls from 9,022,373 to 6,472,106 distinct subexpressions summed over individual proofs. The project now has 83 Lean files and 60,842 lines.
+
+            The theorem still has no hypotheses. Its statement gives a smooth Riemannian metric and one positive lower bound for all tangent two-planes on the explicit radial connected sum.
+
+            The local Lean 4.24.0 kernel replay checked 13,417 project declarations. The only transitive axioms were `propext`, `Classical.choice` and `Quot.sound`. A separate GitHub Actions run rebuilds the proof from source.
+
+            Extract the source archive on Linux x86-64. Run `bash Run.sh` from the project root, followed by `bash checks/Measure.sh` to measure the proof. See [the proof guide](https://github.com/curtispro/positive-curvature-twisted-sphere-bundle/blob/v11.0.0/Proof-guide.md) and [verification log](https://github.com/curtispro/positive-curvature-twisted-sphere-bundle/blob/v11.0.0/VERIFIED.txt) for details.
+
+            Curtis Pro · California State University, Stanislaus · MIT License
+        run: gh release create v11.0.0 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$TITLE" --notes "$NOTES"

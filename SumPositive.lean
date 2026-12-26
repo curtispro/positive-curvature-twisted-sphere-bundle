@@ -1,7 +1,4 @@
-import SumMetric
-import SumRadialJacobian
-import SumInversionOrientation
-import BlowUpPositive
+import BlowUpMetric
 
 /-!
 # Positive sectional curvature on the radial connected sum
@@ -23,40 +20,6 @@ attribute [local instance] sum_smooth surface_smooth
 set_option synthInstance.maxHeartbeats 600000
 set_option maxHeartbeats 3000000
 
-private theorem bounded_inner_unit (B : X →L[ℝ] X →L[ℝ] ℝ)
-    (h : ∀ x, x ≠ 0 → 0 < B x x) :
-    Bornology.IsVonNBounded ℝ {x : X | B x x < 1} := by
-  have hn : (Metric.sphere (0 : X) 1).Nonempty := by
-    exact ⟨1, by simp⟩
-  have hc : Continuous (fun x : X => B x x) := B.continuous.clm_apply continuous_id
-  obtain ⟨u,hu,hmin⟩ := (isCompact_sphere (0 : X) 1).exists_isMinOn hn hc.continuousOn
-  have hu0 : u ≠ 0 := by
-    rintro rfl
-    simp at hu
-  have hp := h u hu0
-  rw [NormedSpace.isVonNBounded_iff, Metric.isBounded_iff_subset_closedBall (0 : X)]
-  refine ⟨Real.sqrt (1 / B u u), ?_⟩
-  intro v hv
-  rw [Metric.mem_closedBall, dist_zero_right]
-  apply Real.le_sqrt (norm_nonneg _) (by positivity) |>.mpr
-  by_cases h0 : v = 0
-  · subst v
-    simp only [norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow]
-    positivity
-  have hn' : ‖v‖ ≠ 0 := norm_ne_zero_iff.mpr h0
-  have hvs : ‖v‖⁻¹ • v ∈ Metric.sphere (0 : X) 1 := by
-    rw [Metric.mem_sphere, dist_zero_right, norm_smul, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
-    exact inv_mul_cancel₀ hn'
-  have hm : B u u ≤ B (‖v‖⁻¹ • v) (‖v‖⁻¹ • v) := hmin hvs
-  simp only [map_smul, ContinuousLinearMap.smul_apply, smul_eq_mul] at hm
-  rw [le_div_iff₀ hp]
-  calc
-    _ ≤ ‖v‖ ^ 2 * (‖v‖⁻¹ * (‖v‖⁻¹ * B v v)) :=
-      mul_le_mul_of_nonneg_left hm (sq_nonneg _)
-    _ = B v v := by field_simp
-    _ ≤ 1 := le_of_lt hv
-
-
 theorem pull_pos (G : SmoothMetric) (x : ConnectedSum) (v : STang x) (hv : v ≠ 0) :
     0 < pullInner G x v v :=
   G.pos _ _ ((differential x).map_ne_zero_iff.mpr hv)
@@ -65,7 +28,7 @@ def pullMetric (G : SmoothMetric) : SumMetric where
   inner := pullInner G
   symm x v w := G.symm _ (differential x v) (differential x w)
   pos := pull_pos G
-  isVonNBounded x := bounded_inner_unit (pullInner G x) (pull_pos G x)
+  isVonNBounded x := Twisted.Atlas.bounded_inner_unit (pullInner G x) (pull_pos G x)
   contMDiff := pullInner_smooth G
 
 def fromChart (c : Chart) : X → ConnectedSum := twistedDiffeomorph.symm ∘ param c

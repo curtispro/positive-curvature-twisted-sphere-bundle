@@ -11,6 +11,11 @@ geometric and analytic obligations.
 
 set_option autoImplicit false
 
+/- For polynomial equalities, let Lean check a reflected normalization
+   certificate. The ordinary ring tactic handles remaining coefficient types. -/
+macro "poly_close" : tactic => `(tactic|
+  first | (clear * -; grobner -abstractProof (ringSteps := 200000)) | ring)
+
 noncomputable section
 
 namespace Twisted.Radial
@@ -57,7 +62,7 @@ theorem squares (M : Block) (x y : ℝ) :
     exact div_mul_cancel₀ _ M.det_pos.ne'
   rw [mul_add, mul_assoc M.R M.det M.loss, cancel]
   unfold value det
-  ring
+  poly_close
 
 theorem lower (M : Block) (x y : ℝ) :
     -M.loss ≤ M.value x y := by
@@ -74,21 +79,21 @@ theorem attained (M : Block) :
     rw [mul_comm M.R M.argX]
     unfold argX
     rw [div_mul_cancel₀ _ M.Rpos.ne']
-    ring
+    poly_close
   have hy : M.det * M.argY + M.R * M.v - M.c * M.u = 0 := by
     rw [mul_comm M.det M.argY]
     unfold argY
     rw [div_mul_cancel₀ _ M.det_pos.ne']
-    ring
+    poly_close
   have h : M.R * M.det * (M.value M.argX M.argY + M.loss) = 0 := by
     rw [M.squares, hx, hy]
-    ring
+    poly_close
   have hz := (mul_eq_zero.mp h).resolve_left (mul_pos M.Rpos M.det_pos).ne'
   linarith
 
 theorem loss_nonneg (M : Block) : 0 ≤ M.loss := by
   have h := M.lower 0 0
-  have hzero : M.value 0 0 = 0 := by unfold value; ring
+  have hzero : M.value 0 0 = 0 := by unfold value; poly_close
   linarith
 
 end Block
@@ -114,7 +119,7 @@ theorem tilt_minimum (B₁ B₂ : ℝ) (M₁ M₂ : Block) :
   · refine ⟨-M₂.argY, M₁.argY, -M₁.argX, -M₂.argX, ?_⟩
     unfold tilt minimized
     simp only [neg_neg, M₁.attained, M₂.attained]
-    ring
+    poly_close
 
 /-- The radial profile W in the rational coordinate x of Section 6. -/
 def profile (x : ℝ) : ℝ :=

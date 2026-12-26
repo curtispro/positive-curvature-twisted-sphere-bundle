@@ -1,5 +1,7 @@
-import Twisted.MetricOpen
-import Twisted.MovingJet
+import Twisted.CoreDepth
+
+noncomputable section
+set_option autoImplicit false
 
 /-!
 # Sectional curvature along a quadratic family in adapted coordinates
@@ -7,9 +9,6 @@ import Twisted.MovingJet
 All derivatives use the operators in Target. The hypotheses on the coordinate
 pair concern the unperturbed metric at a single point only.
 -/
-
-noncomputable section
-set_option autoImplicit false
 
 namespace Twisted.Atlas
 open Filter Topology
@@ -58,53 +57,7 @@ theorem christoffel_family (hg : Variation g) (hh : Variation h) (hk : Variation
       christoffel g c p i j r + s * christoffel h c p i j r +
       s ^ 2 * christoffel k c p i j r := by
   simp only [christoffel, dg_family hg hh hk]
-  ring
-
-private theorem ddg_fderiv (hg : Variation g) (c : Chart) (p : X) (i j r t : I4) :
-    ddg g c p i j r t = fderiv ℝ (fderiv ℝ (fun x => g c x i j)) p (e t) (e r) := by
-  unfold ddg dg partialD
-  rw [(((hg.entry_fderiv_diff c i j) p).hasFDerivAt.clm_apply
-    (hasFDerivAt_const (e r) p)).fderiv]
-  simp
-
-theorem ddg_mixed (hg : Variation g) (c : Chart) (p : X) (i j : I4) :
-    ddg g c p j i i j = ddg g c p i j j i := by
-  rw [ddg_fderiv hg, ddg_fderiv hg, show (fun x => g c x j i) = (fun x => g c x i j)
-    from funext (fun x => hg.symmetry c x j i)]
-  exact ((hg.smooth c i j 2).contDiffAt (x := p)).isSymmSndFDerivAt (by simp) (e j) (e i)
-
-/-- The linear combination of second derivatives in the flat-plane formula. -/
-def planeLinear (h : Tensor) (c : Chart) (p : X) (i j : I4) : ℝ :=
-  ddg h c p i j j i - ddg h c p j j i i / 2 - ddg h c p i i j j / 2
-
-theorem curvature_plane (hg : Variation g) (b : Tensor) (c : Chart) (p : X) (i j : I4) :
-    curvature g b c p i j i j =
-      planeLinear g c p i j + contract g b c p i j j i - contract g b c p i i j j := by
-  unfold curvature planeLinear
-  rw [ddg_mixed hg c p i j]
-  ring
-
-theorem planeLinear_family (hg : Variation g) (hh : Variation h) (hk : Variation k)
-    (s : ℝ) (c : Chart) (p : X) (i j : I4) :
-    planeLinear (family g h k s) c p i j =
-      planeLinear g c p i j + s * planeLinear h c p i j + s ^ 2 * planeLinear k c p i j := by
-  simp only [planeLinear, ddg_family hg hh hk]
-  ring
-
-def coordinateFrame (c : Chart) (p : X) {i j : I4} (hij : i ≠ j) : Frame where
-  chart := c
-  point := p
-  u := e i
-  v := e j
-  independent := ⟨i,j,by simp [e, hij, hij.symm]⟩
-
-theorem gram_coordinateFrame (g : Tensor) (c : Chart) (p : X) {i j : I4} (hij : i ≠ j) :
-    gram g (coordinateFrame c p hij) = g c p i i * g c p j j - (g c p i j) ^ 2 := by
-  simp [gram, eval, coordinateFrame, e, mul_ite]
-
-theorem numerator_coordinateFrame (g b : Tensor) (c : Chart) (p : X) {i j : I4} (hij : i ≠ j) :
-    numerator g b (coordinateFrame c p hij) = curvature g b c p i j i j := by
-  simp [numerator, coordinateFrame, e, mul_ite]
+  poly_close
 
 theorem family_at_zero (g h k : Tensor) : family g h k 0 = g := by
   funext c p i j
@@ -152,81 +105,7 @@ theorem inverseField_family_contDiffAt (hg : IsMetric g b) (h k : Tensor)
     exact hg.inverse c p a d
   exact inverse_contDiffAt hm hd i j
 
-/-- Only the three indicated first-kind symbols are required to vanish. -/
-structure AdaptedFlat (g b : Tensor) (c : Chart) (p : X) (i j : I4) : Prop where
-  unit₁ : g c p i i = 1
-  unit₂ : g c p j j = 1
-  perp : g c p i j = 0
-  flat : curvature g b c p i j i j = 0
-  ii : ∀ a, christoffel g c p i i a = 0
-  ij : ∀ a, christoffel g c p i j a = 0
-  jj : ∀ a, christoffel g c p j j a = 0
-
 variable {c : Chart} {p : X} {i j : I4}
-
-theorem AdaptedFlat.ne (A : AdaptedFlat g b c p i j) : i ≠ j := by
-  intro h
-  subst j
-  exact one_ne_zero (A.unit₁.symm.trans A.perp)
-
-theorem AdaptedFlat.linear_eq_zero (A : AdaptedFlat g b c p i j) (hg : Variation g) :
-    planeLinear g c p i j = 0 := by
-  have hh := A.flat
-  rw [curvature_plane hg] at hh
-  simpa [contract, A.ii, A.ij] using hh
-
-theorem christoffel_swap (hg : Variation g) (c : Chart) (p : X) (i j a : I4) :
-    christoffel g c p j i a = christoffel g c p i j a := by
-  unfold christoffel dg
-  rw [show (fun y => g c y j i) = (fun y => g c y i j) from funext (fun y => hg.symmetry c y j i)]
-  ring
-
-/-- After extracting a factor of s from each first-kind symbol. -/
-def residualContract (g h k : Tensor) (s : ℝ) (c : Chart) (p : X) (i j r t : I4) : ℝ :=
-  ∑ a : I4, ∑ d : I4,
-    (christoffel h c p i j a + s * christoffel k c p i j a) *
-    inverseField (family g h k s) c p a d *
-    (christoffel h c p r t d + s * christoffel k c p r t d)
-
-theorem residualContract_contDiffAt (hg : IsMetric g b) (h k : Tensor)
-    (c : Chart) (p : X) (i j r t : I4) (n : ℕ) :
-    ContDiffAt ℝ n (fun s => residualContract g h k s c p i j r t) 0 := by
-  unfold residualContract
-  apply ContDiffAt.sum
-  intro a _
-  apply ContDiffAt.sum
-  intro d _
-  apply ContDiffAt.mul
-  · exact (contDiffAt_const.add (contDiffAt_id.mul contDiffAt_const)).mul
-      (inverseField_family_contDiffAt hg h k c p a d n)
-  · fun_prop
-
-theorem residualContract_zero (g h k : Tensor) (c : Chart) (p : X) (i j r t : I4) :
-    residualContract g h k 0 c p i j r t = contract h (inverseField g) c p i j r t := by
-  simp [residualContract, contract, family_at_zero]
-
-theorem contract_family_zero_symbols (hg : Variation g) (hh : Variation h) (hk : Variation k)
-    (s : ℝ) {r t : I4} (hij : ∀ a, christoffel g c p i j a = 0)
-    (hrt : ∀ a, christoffel g c p r t a = 0) :
-    contract (family g h k s) (inverseField (family g h k s)) c p i j r t =
-      s ^ 2 * residualContract g h k s c p i j r t := by
-  unfold contract residualContract
-  simp only [Finset.mul_sum, christoffel_family hg hh hk, hij, hrt]
-  refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun d _ => ?_
-  ring
-
-/-- Exact identity for the numerator. No invertibility away from zero is needed. -/
-theorem AdaptedFlat.curvature_family (A : AdaptedFlat g b c p i j)
-    (hg : Variation g) (hh : Variation h) (hk : Variation k) (s : ℝ) :
-    curvature (family g h k s) (inverseField (family g h k s)) c p i j i j =
-      s * (planeLinear h c p i j + s * (planeLinear k c p i j +
-        residualContract g h k s c p i j j i - residualContract g h k s c p i i j j)) := by
-  have ji : ∀ a, christoffel g c p j i a = 0 :=
-    fun a => (christoffel_swap hg c p i j a).trans (A.ij a)
-  rw [curvature_plane (hg.family_tensor hh hk s), planeLinear_family hg hh hk,
-    A.linear_eq_zero hg, contract_family_zero_symbols hg hh hk s A.ij ji,
-    contract_family_zero_symbols hg hh hk s A.ii A.jj]
-  ring
 
 private theorem jet_product {H : ℝ → ℝ} (hH : ContDiffAt ℝ 2 H 0) :
     HasDerivAt (fun s => s * H s) (H 0) 0 ∧
@@ -263,58 +142,9 @@ theorem quadratic_quotient_jet {B D : ℝ → ℝ} (a d : ℝ) (hB : ContDiffAt 
   rw [he]
   simpa only [hzero, hh.deriv] using jet_product hs
 
-private theorem family_entry_derivative (g h k : Tensor) (c : Chart) (p : X) (i j : I4) :
-    HasDerivAt (fun s => family g h k s c p i j) (h c p i j) 0 := by
-  have hi := hasDerivAt_id' (0 : ℝ)
-  have ht := ((hasDerivAt_const (0 : ℝ) (g c p i j)).fun_add
-    (hi.mul_const (h c p i j))).fun_add ((hi.pow 2).mul_const (k c p i j))
-  simpa [family, Pi.pow_def] using ht
-
-theorem AdaptedFlat.gram_derivative (A : AdaptedFlat g b c p i j) (h k : Tensor) :
-    HasDerivAt (fun s => gram (family g h k s) (coordinateFrame c p A.ne))
-      (h c p i i + h c p j j) 0 := by
-  simp only [gram_coordinateFrame]
-  have hf := family_entry_derivative g h k c p
-  have ht := ((hf i i).fun_mul (hf j j)).fun_sub ((hf i j).pow 2)
-  simpa [Pi.pow_def, family_at_zero, A.unit₁, A.unit₂, A.perp] using ht
-
 /-- Sectional curvature with the inverse determined by the perturbed metric. -/
 def sectionalFamily (g h k : Tensor) (f : Frame) (s : ℝ) : ℝ :=
   sec (family g h k s) (inverseField (family g h k s)) f
-
-/-- The coefficient of s² at the fixed plane. The final term is the
-contribution from differentiating the Gram determinant. -/
-def planeQuadratic (g h k : Tensor) (c : Chart) (p : X) (i j : I4) : ℝ :=
-  planeLinear k c p i j + contract h (inverseField g) c p i j j i -
-    contract h (inverseField g) c p i i j j -
-    planeLinear h c p i j * (h c p i i + h c p j j)
-
-/-- Equation (1) and the complete second jet on a fixed adapted plane. -/
-theorem AdaptedFlat.sectionalFamily_jet (A : AdaptedFlat g b c p i j)
-    (hg : IsMetric g b) (hh : Variation h) (hk : Variation k) :
-    let K := sectionalFamily g h k (coordinateFrame c p A.ne)
-    HasDerivAt K (planeLinear h c p i j) 0 ∧
-      HasDerivAt (deriv K) (2 * planeQuadratic g h k c p i j) 0 := by
-  let D := fun s => gram (family g h k s) (coordinateFrame c p A.ne)
-  let B := fun s => planeLinear k c p i j + residualContract g h k s c p i j j i -
-    residualContract g h k s c p i i j j
-  have hD : ContDiffAt ℝ 2 D 0 := by
-    simp only [D, gram_coordinateFrame, family]
-    fun_prop
-  have h₀ : D 0 = 1 := by
-    simp [D, family_at_zero, gram_coordinateFrame, A.unit₁, A.unit₂, A.perp]
-  have hB : ContDiffAt ℝ 2 B 0 :=
-    (contDiffAt_const.add (residualContract_contDiffAt hg h k c p i j j i 2)).sub
-      (residualContract_contDiffAt hg h k c p i i j j 2)
-  have he : sectionalFamily g h k (coordinateFrame c p A.ne) =
-      (fun s => s * (planeLinear h c p i j + s * B s) / D s) := by
-    funext s
-    unfold sectionalFamily sec
-    rw [numerator_coordinateFrame, A.curvature_family hg.variation hh hk]
-  dsimp only
-  rw [he]
-  simpa only [B, residualContract_zero, planeQuadratic] using
-    quadratic_quotient_jet (planeLinear h c p i j) _ hB hD h₀ (A.gram_derivative h k)
 
 /-! ## Varying the plane and the metric simultaneously -/
 
@@ -345,7 +175,7 @@ theorem quadratic_path_correction {F : ℝ × ℝ → ℝ}
     intro t
     refine ((hasDerivAt_id' t).prodMk (((hasDerivAt_id' t).mul_const s).fun_pow 2)).congr_deriv ?_
     simp
-    ring
+    poly_close
   have hv : HasDerivAt (fun t : ℝ => ((1 : ℝ), 2*t*s^2)) (0, 2*s^2) 0 := by
     simpa using (hasDerivAt_const (0 : ℝ) (1 : ℝ)).prodMk
       (((hasDerivAt_id' (0 : ℝ)).const_mul 2).mul_const (s^2))
@@ -511,33 +341,6 @@ def sectionalAlong (g h k : Tensor) (s : ℝ) (c : Chart) (p : X)
     (u v : ℝ → X) (t : ℝ) : ℝ :=
   sectionalAt (family g h k (t*s)) (inverseField (family g h k (t*s))) c p (u t) (v t)
 
-/-- On a moving plane the second derivative changes by exactly twice the
-linearized curvature of the correction, times the square of the speed.
-Neither the plane velocity nor the first variation is required to vanish. -/
-theorem AdaptedFlat.moving_correction (A : AdaptedFlat g b c p i j)
-    (hg : IsMetric g b) (hh : Variation h) (hk : Variation k) (s : ℝ)
-    {u v : ℝ → X} (hu : ContDiffAt ℝ 2 u 0) (hv : ContDiffAt ℝ 2 v 0)
-    (h₁ : u 0 = e i) (h₂ : v 0 = e j) :
-    deriv (deriv (sectionalAlong g h k s c p u v)) 0 =
-      deriv (deriv (sectionalAlong g h 0 s c p u v)) 0 + 2*s^2 * planeLinear k c p i j := by
-  have h₀ : areaSquared g c p (u 0) (v 0) ≠ 0 := by
-    rw [h₁, h₂]
-    change gram g (coordinateFrame c p A.ne) ≠ 0
-    simp [gram_coordinateFrame, A.unit₁, A.unit₂, A.perp]
-  have hF := movingSection_contDiffAt hg hh hk s (n := 2) hu hv h₀
-  have he : (fun t => movingSection g h k s c p u v (0,t)) =
-      sectionalFamily g k 0 (coordinateFrame c p A.ne) := by
-    funext t
-    simp only [movingSection, twoParameter_axis, h₁, h₂]
-    rfl
-  have hl : (fun t => movingSection g h k s c p u v (t,0)) =
-      sectionalAlong g h 0 s c p u v := by
-    funext t
-    simp only [movingSection, twoParameter_base, sectionalAlong]
-  have ht := quadratic_path_correction hF s
-  rw [hl, he, (A.sectionalFamily_jet hg hk zero_variation).1.deriv] at ht
-  exact ht
-
 theorem sectionalAlong_contDiffAt (hg : Variation g) (hh : Variation h) (hk : Variation k)
     {s t : ℝ} (hm : IsMetric (family g h k (t*s)) b)
     {u v : ℝ → X} {n : ℕ} (hu : ContDiffAt ℝ n u t) (hv : ContDiffAt ℝ n v t)
@@ -601,120 +404,526 @@ theorem sectionalAlong_correction (hg : IsMetric g b) (hh : Variation h) (hk : V
 
 end Twisted.Atlas
 
-namespace Twisted.Motion
-open Atlas
+/-!
+# Curvature gain from the normal two-jet
 
-variable {d : Data} {f : Frame} {g h k b : Tensor}
+At a core the two families agree in value and first derivatives. Thus
+all of the curvature change comes from the second derivatives of the
+metric. We contract the change with an arbitrary real frame before
+specializing to an orthonormal mixed pair.
+-/
 
-def GraphPath.sectional (p : GraphPath d f) (g h k : Tensor) (s t : ℝ) : ℝ :=
-  sec (family g h k (t*s)) (inverseField (family g h k (t*s))) (p.frame t)
+namespace Twisted.Atlas
 
-theorem displace_contDiffAt (u v : X) (t : ℝ) (n : ℕ) :
-    ContDiffAt ℝ n (displace u v) t := by
-  unfold displace
-  fun_prop
+variable {g h k₀ k : Tensor} {B : ℝ} {c : Chart} {p : X} {f : Frame}
 
-theorem GraphPath.sectional_contDiffAt (p : GraphPath d f)
-    (hg : Variation g) (hh : Variation h) (hk : Variation k)
-    {s t : ℝ} (hm : IsMetric (family g h k (t*s)) b) (n : ℕ) :
-    ContDiffAt ℝ n (p.sectional g h k s) t :=
-  sectionalAlong_contDiffAt hg hh hk (s := s) (t := t) hm (c := f.chart) (p := f.point)
-    (displace_contDiffAt f.u p.du t n) (displace_contDiffAt f.v p.dv t n)
-    (hm.gram_pos (p.frame t)).ne'
+theorem CoreJet.value_family (J : CoreJet g k₀ k c p B) (h : Tensor) (s : ℝ) :
+    family g h k s c p = family g h k₀ s c p := by
+  funext i j
+  simp only [family, J.value]
 
-theorem GraphPath.sectional_correction (p : GraphPath d f)
-    (hg : IsMetric g b) (hh : Variation h) (hk : Variation k) (s : ℝ) :
-    deriv (p.sectional g h k s) 0 = deriv (p.sectional g h 0 s) 0 ∧
-    deriv (deriv (p.sectional g h k s)) 0 =
-      deriv (deriv (p.sectional g h 0 s)) 0 +
-        2*s^2 * deriv (sectionalFamily g k 0 (p.frame 0)) 0 :=
-  sectionalAlong_correction hg hh hk s (c := f.chart) (p := f.point)
-    (displace_contDiffAt f.u p.du 0 2) (displace_contDiffAt f.v p.dv 0 2)
-    (hg.gram_pos (p.frame 0)).ne'
+theorem CoreJet.gram_family (J : CoreJet g k₀ k f.chart f.point B) (h : Tensor) (s : ℝ) :
+    gram (family g h k s) f = gram (family g h k₀ s) f := by
+  simp only [gram, eval, J.value_family h s]
+
+theorem CoreJet.inverse_family (J : CoreJet g k₀ k c p B) (h : Tensor) (s : ℝ) :
+    inverseField (family g h k s) c p = inverseField (family g h k₀ s) c p := by
+  funext i j
+  simp only [inverseField, matrixAt, J.value_family h s]
+
+theorem CoreJet.contract_family (J : CoreJet g k₀ k c p B) (hg : Variation g)
+    (hh : Variation h) (hk₀ : Variation k₀) (hk : Variation k) (s : ℝ) (i j a b : I4) :
+    contract (family g h k s) (inverseField (family g h k s)) c p i j a b =
+      contract (family g h k₀ s) (inverseField (family g h k₀ s)) c p i j a b := by
+  simp only [contract, J.inverse_family h s, christoffel, dg_family hg hh hk,
+    dg_family hg hh hk₀, J.first]
+
+theorem CoreJet.curvature_family_sub (J : CoreJet g k₀ k c p B) (hg : Variation g)
+    (hh : Variation h) (hk₀ : Variation k₀) (hk : Variation k) (s : ℝ) (i j a b : I4) :
+    curvature (family g h k s) (inverseField (family g h k s)) c p i j a b -
+    curvature (family g h k₀ s) (inverseField (family g h k₀ s)) c p i j a b =
+      s ^ 2 * B * (normalForm c p (e i) (e a) * g c p j b +
+        g c p i a * normalForm c p (e j) (e b) -
+        normalForm c p (e i) (e b) * g c p j a -
+        g c p i b * normalForm c p (e j) (e a)) := by
+  simp only [curvature, J.contract_family hg hh hk₀ hk s, ddg_family hg hh hk,
+    ddg_family hg hh hk₀, J.second]
+  poly_close
+
+theorem normalForm_sum (c : Chart) (p u v : X) :
+    (∑ i : I4, ∑ j : I4, normalForm c p (e i) (e j) * u i * v j) =
+      normalForm c p u v := by
+  simp [normalForm, e, mul_add, add_mul, mul_ite, ite_mul, Finset.sum_add_distrib]
+  poly_close
+
+private theorem sum_change (N G : I4 → I4 → ℝ) (u v : X) (a : ℝ) :
+    (∑ i : I4, ∑ j : I4, ∑ r : I4, ∑ t : I4,
+      a * (N i r * G j t + G i r * N j t - N i t * G j r - G i t * N j r) *
+        u i * v j * u r * v t) =
+    a * ((∑ i, ∑ r, N i r * u i * u r) * (∑ j, ∑ t, G j t * v j * v t) +
+      (∑ i, ∑ r, G i r * u i * u r) * (∑ j, ∑ t, N j t * v j * v t) -
+      (∑ i, ∑ t, N i t * u i * v t) * (∑ j, ∑ r, G j r * v j * u r) -
+      (∑ i, ∑ t, G i t * u i * v t) * (∑ j, ∑ r, N j r * v j * u r)) := by
+  calc
+    _ = ∑ i : I4, ∑ j : I4, ∑ r : I4, ∑ t : I4, a *
+        ((N i r * u i * u r) * (G j t * v j * v t) +
+        (G i r * u i * u r) * (N j t * v j * v t) -
+        (N i t * u i * v t) * (G j r * v j * u r) -
+        (G i t * u i * v t) * (N j r * v j * u r)) := by
+      refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ =>
+        Finset.sum_congr rfl fun r _ => Finset.sum_congr rfl fun t _ => ?_
+      poly_close
+    _ = _ := by
+      simp only [← Finset.mul_sum, ← Finset.sum_mul, Finset.sum_add_distrib, Finset.sum_sub_distrib]
+
+/-- The change in the sectional numerator for any frame, without
+normalization or any assumption on the position of the plane. -/
+theorem CoreJet.numerator_family_sub (J : CoreJet g k₀ k f.chart f.point B)
+    (hg : Variation g) (hh : Variation h) (hk₀ : Variation k₀) (hk : Variation k) (s : ℝ) :
+    numerator (family g h k s) (inverseField (family g h k s)) f -
+    numerator (family g h k₀ s) (inverseField (family g h k₀ s)) f =
+      s ^ 2 * B * (normalForm f.chart f.point f.u f.u * eval g f.chart f.point f.v f.v +
+        eval g f.chart f.point f.u f.u * normalForm f.chart f.point f.v f.v -
+        normalForm f.chart f.point f.u f.v * eval g f.chart f.point f.v f.u -
+        eval g f.chart f.point f.u f.v * normalForm f.chart f.point f.v f.u) := by
+  unfold numerator
+  simp only [← Finset.sum_sub_distrib, ← sub_mul, J.curvature_family_sub hg hh hk₀ hk s]
+  simpa only [normalForm_sum, eval] using
+    sum_change (fun i j => normalForm f.chart f.point (e i) (e j))
+      (g f.chart f.point) f.u f.v (s^2 * B)
 
 open Filter Topology
 
-private theorem twice_diff_deriv {K : ℝ → ℝ} {t : ℝ}
-    (hs : ContDiffAt ℝ 3 K t) : ContDiffAt ℝ 2 (deriv K) t :=
-  (hs.fderiv_right (m := 2) (by norm_num)).clm_apply (contDiffAt_const (c := (1 : ℝ)))
+/-- For a normalized mixed pair, the coefficient of s² increases by B.
+The linear term is unchanged. Neither assertion requires a flat initial
+plane or vanishing first variation. -/
+theorem CoreJet.sec_family_jet_of_change {b : Tensor}
+    (hg : IsMetric g b) (hh : Variation h) (hk₀ : Variation k₀) (hk : Variation k)
+    (hchange : ∀ s, sec (family g h k s) (inverseField (family g h k s)) f -
+        sec (family g h k₀ s) (inverseField (family g h k₀ s)) f =
+        s ^ 2 * B / gram (family g h k₀ s) f)
+    (hA : gram g f = 1) :
+    deriv (sectionalFamily g h k f) 0 = deriv (sectionalFamily g h k₀ f) 0 ∧
+    deriv (deriv (sectionalFamily g h k f)) 0 =
+      deriv (deriv (sectionalFamily g h k₀ f)) 0 + 2 * B := by
+  let F := sectionalFamily g h k f
+  let G := sectionalFamily g h k₀ f
+  let D := fun s => gram (family g h k₀ s) f
+  have hD : ContDiffAt ℝ 2 D 0 := by
+    simp only [D, gram, eval_family]
+    fun_prop
+  have h₀ : D 0 = 1 := by simp [D, family_at_zero, hA]
+  have hq := quadratic_quotient_jet (B := fun _ => B) 0 _ contDiffAt_const hD h₀
+    (hD.differentiableAt (by norm_num)).hasDerivAt
+  have he : (fun s => s * (0 + s * B) / D s) = (fun s => F s - G s) := by
+    funext s
+    unfold F G sectionalFamily
+    rw [hchange s]
+    simp only [D, zero_add, sq, mul_assoc]
+  dsimp only at hq
+  rw [he] at hq
+  have hF : ContDiffAt ℝ 2 F 0 := sectionalFamily_contDiffAt hg hh hk f 2
+  have hG : ContDiffAt ℝ 2 G 0 := sectionalFamily_contDiffAt hg hh hk₀ f 2
+  have hsub : deriv (fun s => F s - G s) =ᶠ[𝓝 0] fun s => deriv F s - deriv G s := by
+    filter_upwards [hF.eventually (by simp), hG.eventually (by simp)] with s hf hg'
+    exact ((hf.differentiableAt (by norm_num)).hasDerivAt.fun_sub
+      (hg'.differentiableAt (by norm_num)).hasDerivAt).deriv
+  have hf : ContDiffAt ℝ 1 (deriv F) 0 :=
+    (hF.fderiv_right (m := 1) (by norm_num)).clm_apply (contDiffAt_const (c := (1 : ℝ)))
+  have hg' : ContDiffAt ℝ 1 (deriv G) 0 :=
+    (hG.fderiv_right (m := 1) (by norm_num)).clm_apply (contDiffAt_const (c := (1 : ℝ)))
+  have h₁ := hq.1.deriv
+  have h₂ := hq.2.deriv
+  rw [hsub.eq_of_nhds] at h₁
+  rw [hsub.deriv_eq, ((hf.differentiableAt le_rfl).hasDerivAt.fun_sub
+    (hg'.differentiableAt le_rfl).hasDerivAt).deriv, zero_mul, sub_zero] at h₂
+  exact ⟨sub_eq_zero.mp h₁, (sub_eq_iff_eq_add.mp h₂).trans (add_comm _ _)⟩
 
-private theorem once_diff_deriv {K : ℝ → ℝ} {t : ℝ}
-    (hs : ContDiffAt ℝ 2 K t) : ContDiffAt ℝ 1 (deriv K) t :=
-  (hs.fderiv_right (m := 1) (by norm_num)).clm_apply (contDiffAt_const (c := (1 : ℝ)))
+end Twisted.Atlas
 
-private theorem deriv_sub_square {K : ℝ → ℝ} {t : ℝ} (hK : ContDiffAt ℝ 3 K t) (a : ℝ) :
-    deriv (fun x => K x - x^2*a) t = deriv K t - 2*t*a := by
-  have ht := (hK.differentiableAt (by norm_num)).hasDerivAt.fun_sub
-    (((hasDerivAt_id' t).fun_pow 2).mul_const a)
-  simpa using ht.deriv
+/-! The curvature change of the actual correction on a core plane. -/
 
-private theorem deriv₂_sub_square {K : ℝ → ℝ} {t : ℝ} (hK : ContDiffAt ℝ 3 K t) (a : ℝ) :
-    deriv (deriv (fun x => K x - x^2*a)) t = deriv (deriv K) t - 2*a := by
-  have he : deriv (fun x => K x - x^2*a) =ᶠ[𝓝 t] (fun x => deriv K x - 2*x*a) := by
-    filter_upwards [hK.eventually (by simp)] with x hx
-    exact deriv_sub_square hx a
-  rw [he.deriv_eq]
-  have ht := ((twice_diff_deriv hK).differentiableAt (by norm_num)).hasDerivAt.fun_sub
-    (((hasDerivAt_id' t).const_mul 2).mul_const a)
-  simpa using ht.deriv
+namespace Twisted.Atlas
+open Hopf
 
-theorem deriv₃_sub_square {K : ℝ → ℝ} {t : ℝ} (hK : ContDiffAt ℝ 3 K t) (a : ℝ) :
-    deriv (deriv (deriv (fun x => K x - x^2*a))) t = deriv (deriv (deriv K)) t := by
-  have he : deriv (deriv (fun x => K x - x^2*a)) =ᶠ[𝓝 t]
-      (fun x => deriv (deriv K) x - 2*a) := by
-    filter_upwards [hK.eventually (by simp)] with x hx
-    exact deriv₂_sub_square hx a
-  rw [he.deriv_eq]
-  exact (((once_diff_deriv (twice_diff_deriv hK)).differentiableAt le_rfl).hasDerivAt.sub_const
-    (2*a)).deriv
+def scaledTensor (C : ℝ) (k : Tensor) : Tensor := fun c p i j => C * k c p i j
 
-theorem ThirdOrder.of_square {K : ℝ → ℝ} {a D : ℝ} (h₀ : K 0 = 0)
-    (h₁ : deriv K 0 = 0) (h₂ : deriv (deriv K) 0 = 2*a)
-    (hK : ∀ x ∈ Set.Icc (0 : ℝ) 1, ContDiffAt ℝ 3 K x)
-    (hb : ∀ x ∈ Set.Icc (0 : ℝ) 1, |deriv (deriv (deriv K)) x| ≤ D) :
-    ThirdOrder (fun x => K x - x^2*a) D := by
-  have hz := hK 0 (Set.left_mem_Icc.mpr zero_le_one)
-  have hd : ∀ x ∈ Set.Icc (0 : ℝ) 1, ContDiffAt ℝ 3 (fun y => K y - y^2*a) x :=
-    fun x hx => (hK x hx).sub ((contDiffAt_id.pow 2).mul contDiffAt_const)
-  exact {
-    zero := by simp [h₀]
-    first := by rw [deriv_sub_square hz a, h₁]; simp
-    second := by rw [deriv₂_sub_square hz a, h₂, sub_self]
-    d₀ := fun x hx => (hd x hx).differentiableAt (by norm_num)
-    d₁ := fun x hx => (twice_diff_deriv (hd x hx)).differentiableAt (by norm_num)
-    d₂ := fun x hx => (once_diff_deriv (twice_diff_deriv (hd x hx))).differentiableAt le_rfl
-    bound := fun x hx => by rw [deriv₃_sub_square (hK x hx) a]; exact hb x hx }
+theorem eval_scaledTensor (C : ℝ) (k : Tensor) (c : Chart) (p u v : X) :
+    eval (scaledTensor C k) c p u v = C * eval k c p u v := by
+  simp only [eval, scaledTensor, Finset.mul_sum, mul_assoc]
 
-/-- The uncorrected graph jet and the first variation on the fixed plane
-determine the corrected graph jet. The remaining derivative bound is on
-the curvature itself. -/
-theorem GraphPath.onGraph_of_uncorrected (p : GraphPath d f)
-    (hg : IsMetric g b) (hh : Variation h) (hk : Variation k)
-    {j : TiltJet} {ρ μ B C : ℝ}
-    (hμ₁ : μ * (j.first.R + j.first.A) ≤ j.first.det)
-    (hμ₂ : μ * (j.second.R + j.second.A) ≤ j.second.det)
-    (hc : 4 * (center j).sq ≤ B ^ 2) (hr : 32 * C * p.r ≤ μ)
-    (hm : ∀ y : ℝ, 0 ≤ y → y < ρ → IsMetric (family g h k y) (inverseField (family g h k y)))
-    (h₀ : sec g (inverseField g) (p.frame 0) = 0)
-    (h₁ : ∀ s : ℝ, 0 < s → s < ρ → deriv (p.sectional g h 0 s) 0 = 0)
-    (h₂ : ∀ s : ℝ, 0 < s → s < ρ →
-      deriv (deriv (p.sectional g h 0 s)) 0 = 2 * model j s p.b)
-    (hb : ∀ s : ℝ, 0 < s → s < ρ → ∀ t ∈ Set.Icc (0 : ℝ) 1,
-      |deriv (deriv (deriv (p.sectional g h k s))) t| ≤ C * (p.r + s) ^ 3) :
-    OnGraph p (fun y => sec (family g h k y) (inverseField (family g h k y))) j
-      (deriv (sectionalFamily g k 0 (p.frame 0)) 0) ρ μ B C := by
-  refine ⟨hμ₁, hμ₂, hc, hr, ?_⟩
-  intro s hs hs'
-  obtain ⟨he, hq⟩ := p.sectional_correction hg hh hk s
-  apply ThirdOrder.of_square (K := p.sectional g h k s)
-  · simpa [sectional, family_at_zero] using h₀
-  · exact he.trans (h₁ s hs hs')
-  · rw [hq, h₂ s hs hs']
+theorem Variation.scaled {k : Tensor} (hk : Variation k) (C : ℝ) :
+    Variation (scaledTensor C k) := by
+  refine ⟨fun c i j n => contDiff_const.mul (hk.smooth c i j n),
+    fun c p i j => congrArg (C * ·) (hk.symmetry c p i j), ?_, ?_⟩
+  · intro a b p hp u v
+    rw [eval_scaledTensor, eval_scaledTensor, hk.transition.1 a b p hp]
+  · intro a b p hp u v
+    rw [eval_scaledTensor, eval_scaledTensor, hk.transition.2 a b p hp]
+
+def secondCoefficient (g h k : Tensor) (f : Frame) : ℝ :=
+  deriv (deriv (sectionalFamily g h k f)) 0 / 2
+
+/-!
+# Compact sets of orthonormal two-frames
+
+Over a closed coordinate ball, minimize the metric on the product with
+the fixed coordinate unit sphere. The positive minimum bounds the
+coordinate norm of every metric unit vector uniformly in the base point.
+-/
+
+abbrev Triple := X × X × X
+
+def unitFrames (g : Tensor) (c : Chart) : Set Triple :=
+  {x | x.1 ∈ Metric.closedBall (0 : X) 1 ∧
+    eval g c x.1 x.2.1 x.2.1 = 1 ∧ eval g c x.1 x.2.2 x.2.2 = 1 ∧
+    eval g c x.1 x.2.1 x.2.2 = 0}
+
+/-- If all minors vanished, then uᵢ v = vᵢ u. Pairing with u on
+the left would force every vᵢ to vanish. -/
+theorem unitFrames_independent {g : Tensor} {c : Chart} {x : Triple}
+    (hx : x ∈ unitFrames g c) :
+    ∃ i j : I4, x.2.1 i * x.2.2 j ≠ x.2.1 j * x.2.2 i := by
+  obtain ⟨_,hu,hv,huv⟩ := hx
+  rw [← coordinateForm_eval] at hu hv huv
+  by_contra! h
+  have hz : x.2.2 = 0 := by
+    funext i
+    have he : x.2.1 i • x.2.2 = x.2.2 i • x.2.1 := by
+      funext j
+      change x.2.1 i * x.2.2 j = x.2.2 i * x.2.1 j
+      rw [h i j,mul_comm]
+    have he' := congrArg (coordinateForm g c x.1 x.2.1) he
+    simpa only [map_smul,hu,huv,smul_eq_mul,mul_zero,mul_one] using he'.symm
+  rw [hz,map_zero] at hv
+  exact zero_ne_one hv
+
+def unitFrame (g : Tensor) (c : Chart) (x : Triple) (hx : x ∈ unitFrames g c) : Frame :=
+  ⟨c,x.1,x.2.1,x.2.2,unitFrames_independent hx⟩
+
+theorem gram_unitFrame (g : Tensor) (c : Chart) (x : Triple) (hx : x ∈ unitFrames g c) :
+    gram g (unitFrame g c x hx) = 1 := by simp [gram,unitFrame,hx.2.1,hx.2.2.1,hx.2.2.2]
+
+variable {g inv : Tensor}
+
+theorem IsMetric.closed_unitFrames (hg : IsMetric g inv) (c : Chart) :
+    IsClosed (unitFrames g c) := by
+  have hu : Continuous (fun x : Triple => x.2.1) := continuous_fst.comp continuous_snd
+  have hv : Continuous (fun x : Triple => x.2.2) := continuous_snd.comp continuous_snd
+  have hB : Continuous (fun x : Triple => coordinateForm g c x.1) :=
+    (hg.coordinateForm_smooth c).continuous.comp continuous_fst
+  simp only [unitFrames, ← coordinateForm_eval, Set.setOf_and]
+  exact (Metric.isClosed_closedBall.preimage continuous_fst).inter
+    ((isClosed_eq ((hB.clm_apply hu).clm_apply hu) continuous_const).inter
+      ((isClosed_eq ((hB.clm_apply hv).clm_apply hv) continuous_const).inter
+        (isClosed_eq ((hB.clm_apply hu).clm_apply hv) continuous_const)))
+
+theorem IsMetric.uniform_unit_lower (hg : IsMetric g inv) (c : Chart) :
+    ∃ m : ℝ, 0 < m ∧ ∀ p ∈ Metric.closedBall (0 : X) 1,
+      ∀ u ∈ Metric.sphere (0 : X) 1, m ≤ eval g c p u u := by
+  have hK := (isCompact_closedBall (0 : X) 1).prod (isCompact_sphere (0 : X) 1)
+  have hn : (Metric.closedBall (0 : X) 1 ×ˢ Metric.sphere (0 : X) 1).Nonempty :=
+    ⟨(0,1), by simp⟩
+  have hc : Continuous (fun x : X × X => eval g c x.1 x.2 x.2) := by
+    simp only [← coordinateForm_eval]
+    exact (((hg.coordinateForm_smooth c).continuous.comp continuous_fst).clm_apply
+      continuous_snd).clm_apply continuous_snd
+  obtain ⟨x,hx,hmin⟩ := hK.exists_isMinOn hn hc.continuousOn
+  have hu0 : x.2 ≠ 0 := by
+    have hs : x.2 ∈ Metric.sphere (0 : X) 1 := hx.2
+    intro h
+    simp [h] at hs
+  refine ⟨eval g c x.1 x.2 x.2, hg.definite c x.1 x.2 hu0, ?_⟩
+  intro p hp u hu
+  exact hmin (a := (p,u)) ⟨hp,hu⟩
+
+private theorem eval_rescaled (g : Tensor) (c : Chart) (p v : X) (r : ℝ) :
+    eval g c p (r • v) (r • v) = r * (r * eval g c p v v) := by
+  simp only [← coordinateForm_eval, map_smul, ContinuousLinearMap.smul_apply, smul_eq_mul]
+
+private theorem norm_bound (r m : ℝ) (hr : 0 < r) (hm : 0 < m)
+    (h : m ≤ r⁻¹ * (r⁻¹ * 1)) : r ≤ Real.sqrt (1 / m) := by
+  rw [Real.le_sqrt hr.le (by positivity),le_div_iff₀ hm]
+  calc
+    _ ≤ r ^ 2 * (r⁻¹ * (r⁻¹ * 1)) := mul_le_mul_of_nonneg_left h (sq_nonneg _)
+    _ = 1 := by field_simp
+
+theorem IsMetric.bound_unit_vectors (hg : IsMetric g inv) (c : Chart) :
+    ∃ R : ℝ, 0 < R ∧ ∀ p ∈ Metric.closedBall (0 : X) 1,
+      ∀ v, eval g c p v v = 1 → v ∈ Metric.closedBall (0 : X) R := by
+  obtain ⟨m,hm,hlo⟩ := hg.uniform_unit_lower c
+  refine ⟨Real.sqrt (1 / m), by positivity, ?_⟩
+  intro p hp v hv
+  have hv0 : v ≠ 0 := by
+    rintro rfl
+    simp [eval] at hv
+  have hs : ‖v‖⁻¹ • v ∈ Metric.sphere (0 : X) 1 := by
+    rw [Metric.mem_sphere,dist_zero_right]
+    exact norm_smul_inv_norm (𝕜 := ℝ) hv0
+  have h := hlo p hp _ hs
+  rw [eval_rescaled,hv] at h
+  rw [Metric.mem_closedBall,dist_zero_right]
+  exact norm_bound _ _ (norm_pos_iff.mpr hv0) hm h
+
+theorem IsMetric.compact_unitFrames (hg : IsMetric g inv) (c : Chart) :
+    IsCompact (unitFrames g c) := by
+  obtain ⟨R,_,hR⟩ := hg.bound_unit_vectors c
+  have hB := isCompact_closedBall (0 : X) R
+  apply ((isCompact_closedBall (0 : X) 1).prod (hB.prod hB)).of_isClosed_subset
+    (hg.closed_unitFrames c)
+  intro x hx
+  exact ⟨hx.1,hR _ hx.1 _ hx.2.1,hR _ hx.1 _ hx.2.2.1⟩
+
+end Twisted.Atlas
+
+/-!
+# Invariance of sectional curvature under changes of frame
+
+The point and chart are fixed. We use the same two linear combinations of
+the original vectors for every metric in the varying family.
+-/
+
+namespace Twisted.Atlas
+open scoped Matrix
+
+def frameMix (u v : X) (a b : ℝ) : X := fun i => a * u i + b * v i
+
+theorem inverseField_symm_at {g : Tensor} {c : Chart} {p : X}
+    (hs : ∀ i j, g c p i j = g c p j i) (i j : I4) :
+    inverseField g c p i j = inverseField g c p j i := by
+  have ht : (matrixAt g c p)ᵀ = matrixAt g c p := by
+    ext a b
+    exact hs b a
+  have hh : ((matrixAt g c p)⁻¹)ᵀ = (matrixAt g c p)⁻¹ := by
+    rw [Matrix.transpose_nonsing_inv,ht]
+  exact congrArg (fun M : Matrix I4 I4 ℝ => M j i) hh
+
+theorem contract_interchange (g : Tensor) {h : Tensor} {c : Chart} {p : X}
+    (hs : ∀ i j, h c p i j = h c p j i) (i j k l : I4) :
+    contract g h c p i j k l = contract g h c p k l i j := by
+  unfold contract
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl ?_
+  intro a _
+  refine Finset.sum_congr rfl ?_
+  intro b _
+  rw [hs b a]
+  ring
+
+theorem curvature_swap_first (g : Tensor) {h : Tensor} {c : Chart} {p : X}
+    (hs : ∀ i j, h c p i j = h c p j i) (i j k l : I4) :
+    curvature g h c p j i k l = - curvature g h c p i j k l := by
+  unfold curvature
+  rw [contract_interchange g hs j l i k, contract_interchange g hs j k i l]
+  poly_close
+
+theorem curvature_swap_last (g h : Tensor) (c : Chart) (p : X) (i j k l : I4) :
+    curvature g h c p i j l k = - curvature g h c p i j k l := by
+  unfold curvature
+  poly_close
+
+private def pairValue (M : I4 → I4 → ℝ) (u v : X) :=
+  ∑ i : I4, ∑ j : I4, M i j * u i * v j
+
+private theorem pairValue_mix (M : I4 → I4 → ℝ) (u v : X) (a b d e : ℝ) :
+    pairValue M (frameMix u v a b) (frameMix u v d e) =
+      (a*d) * pairValue M u u + (a*e) * pairValue M u v +
+      (b*d) * pairValue M v u + (b*e) * pairValue M v v := by
+  simp only [pairValue, Finset.mul_sum, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl ?_
+  intro i _
+  refine Finset.sum_congr rfl ?_
+  intro j _
+  unfold frameMix
+  poly_close
+
+private theorem pairValue_scale (M : I4 → I4 → ℝ) (u v : X) (a : ℝ) :
+    pairValue (fun i j => a*M i j) u v = a * pairValue M u v := by
+  simp only [pairValue, Finset.mul_sum, mul_assoc]
+
+private theorem pairValue_skew (M : I4 → I4 → ℝ)
+    (h : ∀ i j, M j i = -M i j) (u v : X) (a b d e : ℝ) :
+    pairValue M (frameMix u v a b) (frameMix u v d e) =
+      (a*e-b*d) * pairValue M u v := by
+  have he (x y : X) : pairValue M y x = -pairValue M x y := by
+    unfold pairValue
+    rw [Finset.sum_comm]
+    simp only [← Finset.sum_neg_distrib]
+    refine Finset.sum_congr rfl ?_
+    intro i _
+    refine Finset.sum_congr rfl ?_
+    intro j _
+    rw [h i j]
+    poly_close
+  have hz (x : X) : pairValue M x x = 0 := by linarith only [he x x]
+  rw [pairValue_mix,hz,hz,he u v]
+  poly_close
+
+private def pairedCurvature (g h : Tensor) (c : Chart) (p u v : X) :=
+  pairValue (fun i j => pairValue (curvature g h c p i j) u v) u v
+
+private theorem pairedCurvature_eq (g h : Tensor) (c : Chart) (p u v : X) :
+    pairedCurvature g h c p u v =
+    ∑ i : I4, ∑ j : I4, ∑ k : I4, ∑ l : I4,
+      curvature g h c p i j k l * u i * v j * u k * v l := by
+  simp only [pairedCurvature, pairValue, Finset.sum_mul]
+  refine Finset.sum_congr rfl ?_
+  intro i _
+  refine Finset.sum_congr rfl ?_
+  intro j _
+  refine Finset.sum_congr rfl ?_
+  intro k _
+  refine Finset.sum_congr rfl ?_
+  intro l _
+  ring
+
+private theorem pairedCurvature_mix (g : Tensor) {h : Tensor} {c : Chart} {p : X}
+    (hs : ∀ i j, h c p i j = h c p j i) (u v : X) (a b d e : ℝ) :
+    pairedCurvature g h c p (frameMix u v a b) (frameMix u v d e) =
+      (a*e-b*d)^2 * pairedCurvature g h c p u v := by
+  have hleft (x y : X) (i j : I4) :
+      pairValue (curvature g h c p j i) x y = -pairValue (curvature g h c p i j) x y := by
+    unfold pairValue
+    simp only [← Finset.sum_neg_distrib]
+    refine Finset.sum_congr rfl ?_
+    intro k _
+    refine Finset.sum_congr rfl ?_
+    intro l _
+    rw [curvature_swap_first g hs i j k l]
     ring
-  · intro t ht
-    exact p.sectional_contDiffAt hg.variation hh hk
-      (hm (t*s) (mul_nonneg ht.1 hs.le) ((mul_le_of_le_one_left hs.le ht.2).trans_lt hs')) 3
-  · exact hb s hs hs'
+  have hr (i j : I4) := pairValue_skew _ (curvature_swap_last g h c p i j) u v a b d e
+  unfold pairedCurvature
+  rw [pairValue_skew _ (hleft _ _),sq,mul_assoc]
+  simp only [hr,pairValue_scale]
 
-end Twisted.Motion
-end
+theorem eval_frameMix (g : Tensor) (c : Chart) (p u v : X) (a b d e : ℝ) :
+    eval g c p (frameMix u v a b) (frameMix u v d e) =
+      (a*d)*eval g c p u u + (a*e)*eval g c p u v +
+      (b*d)*eval g c p v u + (b*e)*eval g c p v v :=
+  pairValue_mix (g c p) u v a b d e
+
+theorem eval_symm_at {g : Tensor} {c : Chart} {p : X}
+    (hs : ∀ i j, g c p i j = g c p j i) (u v : X) :
+    eval g c p v u = eval g c p u v := by
+  unfold eval
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl ?_
+  intro i _
+  refine Finset.sum_congr rfl ?_
+  intro j _
+  rw [hs j i]
+  ring
+
+theorem areaSquared_frameMix {g : Tensor} {c : Chart} {p : X}
+    (hs : ∀ i j, g c p i j = g c p j i) (u v : X) (a b d e : ℝ) :
+    areaSquared g c p (frameMix u v a b) (frameMix u v d e) =
+      (a*e-b*d)^2 * areaSquared g c p u v := by
+  simp only [areaSquared,eval_frameMix,eval_symm_at hs u v]
+  poly_close
+
+/-- A GL(2) change acts on the curvature numerator and squared area by
+the common factor det². The identities also apply when the new metric
+is indefinite or singular, with Lean's total division operation. -/
+theorem sectionalAt_frameMix {g h : Tensor} {c : Chart} {p : X}
+    (hs : ∀ i j, g c p i j = g c p j i) (hi : ∀ i j, h c p i j = h c p j i)
+    (u v : X) {a b d e : ℝ} (hdet : a*e-b*d ≠ 0) :
+    sectionalAt g h c p (frameMix u v a b) (frameMix u v d e) =
+      sectionalAt g h c p u v := by
+  unfold sectionalAt
+  rw [← pairedCurvature_eq, ← pairedCurvature_eq, pairedCurvature_mix g hi,
+    areaSquared_frameMix hs]
+  exact mul_div_mul_left _ _ (pow_ne_zero 2 hdet)
+
+theorem sectionalAt_inverse_frameMix {g : Tensor} {c : Chart} {p : X}
+    (hs : ∀ i j, g c p i j = g c p j i)
+    (u v : X) {a b d e : ℝ} (hdet : a*e-b*d ≠ 0) :
+    sectionalAt g (inverseField g) c p (frameMix u v a b) (frameMix u v d e) =
+      sectionalAt g (inverseField g) c p u v :=
+  sectionalAt_frameMix hs (inverseField_symm_at hs) u v hdet
+
+/-- Gram-Schmidt in coefficients. The second vector is proportional to
+A v − B u where A = g(u,u) and B = g(u,v). -/
+private theorem gramSchmidt_coefficients {A B D : ℝ} (hA : 0 < A)
+    (hG : 0 < A*D-B^2) :
+    ∃ a b d e : ℝ, a*e-b*d ≠ 0 ∧
+      (a*a)*A + (a*b)*B + (b*a)*B + (b*b)*D = 1 ∧
+      (d*d)*A + (d*e)*B + (e*d)*B + (e*e)*D = 1 ∧
+      (a*d)*A + (a*e)*B + (b*d)*B + (b*e)*D = 0 := by
+  let x := Real.sqrt A
+  let y := Real.sqrt (A*(A*D-B^2))
+  have hx : 0 < x := Real.sqrt_pos.mpr hA
+  have hy : 0 < y := Real.sqrt_pos.mpr (mul_pos hA hG)
+  have hx₂ : x^2 = A := Real.sq_sqrt hA.le
+  have hy₂ : y^2 = A*(A*D-B^2) := Real.sq_sqrt (mul_pos hA hG).le
+  refine ⟨x⁻¹, 0, -B/y, A/y, ?_, ?_, ?_, ?_⟩
+  · rw [zero_mul,sub_zero]
+    positivity
+  · simp only [zero_mul,mul_zero,add_zero]
+    rw [← mul_inv,← sq,hx₂,inv_mul_cancel₀ hA.ne']
+  · field_simp
+    nlinarith only [hy₂]
+  · field_simp
+    poly_close
+
+/-- The change of basis depends only on g at the original frame. -/
+theorem IsMetric.frameMix_orthonormal {g inv : Tensor} (hg : IsMetric g inv)
+    (f : Frame) :
+    ∃ a b d e : ℝ, a*e-b*d ≠ 0 ∧
+      eval g f.chart f.point (frameMix f.u f.v a b) (frameMix f.u f.v a b) = 1 ∧
+      eval g f.chart f.point (frameMix f.u f.v d e) (frameMix f.u f.v d e) = 1 ∧
+      eval g f.chart f.point (frameMix f.u f.v a b) (frameMix f.u f.v d e) = 0 := by
+  have hu : f.u ≠ 0 := by
+    intro hz
+    obtain ⟨i,j,hij⟩ := f.independent
+    exact hij (by simp [hz])
+  have hA := hg.definite f.chart f.point f.u hu
+  have hG := hg.gram_pos f
+  unfold gram at hG
+  obtain ⟨a,b,d,e,hdet,h₁,h₂,h₃⟩ := gramSchmidt_coefficients hA hG
+  refine ⟨a,b,d,e,hdet,?_⟩
+  simp only [eval_frameMix,hg.eval_symm f.chart f.point f.v f.u]
+  exact ⟨h₁,h₂,h₃⟩
+
+/-- Choose one orthonormal frame in the same chart and at the same point.
+It gives the identical sectional value for every symmetric tensor and its
+computed inverse. No positivity interval for a perturbed family is needed. -/
+theorem IsMetric.normalize_frame_symm {g inv : Tensor} (hg : IsMetric g inv)
+    (f : Frame) (hp : f.point ∈ Metric.closedBall (0 : X) 1) :
+    ∃ x ∈ unitFrames g f.chart, x.1 = f.point ∧
+      ∀ m : Tensor, (∀ i j, m f.chart f.point i j = m f.chart f.point j i) →
+        sectionalAt m (inverseField m) f.chart f.point f.u f.v =
+        sectionalAt m (inverseField m) f.chart x.1 x.2.1 x.2.2 := by
+  obtain ⟨a,b,d,e,hd,h₁,h₂,h₃⟩ := hg.frameMix_orthonormal f
+  refine ⟨(f.point,frameMix f.u f.v a b,frameMix f.u f.v d e),
+    ⟨hp,h₁,h₂,h₃⟩,rfl,?_⟩
+  intro m hm
+  exact (sectionalAt_inverse_frameMix hm f.u f.v hd).symm
+
+/-- This version accepts an arbitrary certified inverse. -/
+theorem IsMetric.normalize_frame {g inv : Tensor} (hg : IsMetric g inv)
+    (f : Frame) (hp : f.point ∈ Metric.closedBall (0 : X) 1) :
+    ∃ x ∈ unitFrames g f.chart, x.1 = f.point ∧
+      ∀ m h : Tensor, IsMetric m h →
+        sectionalAt m h f.chart f.point f.u f.v =
+        sectionalAt m h f.chart x.1 x.2.1 x.2.2 := by
+  obtain ⟨x,hx,he,hm⟩ := hg.normalize_frame_symm f hp
+  refine ⟨x,hx,he,?_⟩
+  intro m h hmet
+  rw [← hmet.inverse_eq]
+  exact hm m (hmet.symmetry f.chart f.point)
+
+/-- Equality of the entire lines permits taking derivatives without
+differentiating the normalization map. The frame x is chosen before
+both variations and the real parameter. -/
+theorem IsMetric.normalize_frame_family {g inv : Tensor} (hg : IsMetric g inv)
+    (f : Frame) (hp : f.point ∈ Metric.closedBall (0 : X) 1) :
+    ∃ x : Triple, ∃ hx : x ∈ unitFrames g f.chart, x.1 = f.point ∧
+      ∀ h k : Tensor, Variation h → Variation k →
+        sectionalFamily g h k f = sectionalFamily g h k (unitFrame g f.chart x hx) := by
+  obtain ⟨x,hx,he,hm⟩ := hg.normalize_frame_symm f hp
+  refine ⟨x,hx,he,?_⟩
+  intro h k hh hk
+  funext s
+  exact hm (family g h k s) ((hg.variation.family_tensor hh hk s).symmetry f.chart f.point)
+
+end Twisted.Atlas

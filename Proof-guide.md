@@ -1,48 +1,42 @@
 # Reading the proof
 
-## Which metric is being tested?
+Start with `Twisted.Incidence.SumModel.positiveSectionalCurvature` in [SumPositive.lean](SumPositive.lean). The order of the quantifiers matters. Lean supplies one smooth metric and one constant $m>0$ before quantifying over points and independent tangent pairs. The theorem has no hypotheses.
 
-The original coordinate statement is `Twisted.Atlas.StandardTarget`. It asks for one smooth tensor in four complex affine charts, compatible under the differentials of the two transitions. Its matrices must be positive definite at every point. It calculates the inverse in each chart and takes the two actual Fréchet derivatives required in the curvature formula. Both the squared area and the sectional curvature must be strictly positive on each real linearly independent pair.
+## How the metric is chosen
 
-The proof uses the family's second-order perturbation $g+s h_1+s^2 h_2$. The index, auxiliary parameters and final small perturbation are chosen inside the existence proof. No input certificate of positive curvature, gluing compatibility, convergence or uniform bounds is required from the user.
+[Twisted/Standard.lean](Twisted/Standard.lean) defines `Twisted.Atlas.StandardTarget`. A single tensor must be smooth and positive definite in all four affine charts, transform correctly on overlaps, and give positive squared area and sectional curvature on every independent pair. [Twisted/Target.lean](Twisted/Target.lean) defines the perturbation $g+s h_1+s^2 h_2$.
 
-Start at `Twisted/Solution.lean`. The path to the construction runs through `FamRayConclusion.lean`, `FamPassOrdinaryResult.lean` and `FamRayAssembly.lean`. In the last of these, `standard_of_ordinary` still has a hypothesis. The theorem `ordinary_bound` supplies its proof. The older `FamGap.lean` records an earlier sufficient condition. The final theorem does not take that condition as a premise.
+[Twisted/Solution.lean](Twisted/Solution.lean) obtains the coordinate theorem from `Inward.existence`. To check where its last hypothesis disappears, read the end of [FamEndFrameRates.lean](FamEndFrameRates.lean). The intermediate theorem `standard_of_ordinary` requires a uniform first-variation estimate. The proof of `standard_target` applies it to `ordinary_bound`, which derives that estimate in the actual end frame.
 
-## Why the ends matter
+## What happens as the flattening width shrinks?
 
-When the flattening width shrinks, strict inequalities at individual regular orbits do not give the bound needed near a singular orbit. The proof uses a common neighborhood at each end and retains the powers of distance and the flattening weight. Write $x$ for the inward distance, $W$ for the weight, $B$ for the adjusted background form in the end frame, and $H$ for the first-order matrix.
+Pointwise bounds at regular orbits alone would leave a gap near each singular orbit. Let $x$ be the inward distance, $W$ the flattening weight, $B$ the adjusted background form, and $H$ the first-variation matrix. Indices start at zero.
 
-| Estimate | Where Lean proves it |
+| Estimate | Where to check it |
 | --- | --- |
-| $B(v,v)\geq \mathrm{mass}(x,W,v)/104$ on both regular end strips, at every sufficiently large common index | `FamEndFrameUniform.lean`, theorem `uniform_back`. The definition of mass carries the degenerating weights. The number $1/104$ is a comparison coefficient. |
-| $\lvert H_{ij}\rvert\leq C$ for all entries and $\lvert H_{ij}\rvert\leq Cx$ when $i,j\geq 2$ in the zero-based indexing | `FamPolarRowsEstimate.lean`, `FamPolarRowsResult.lean` and `FamPassOrdinaryBounds.lean` |
-| $\lvert H_{ij}\rvert\leq C x^3 W$ for the two weak directions $i,j\geq 4$, and a uniform bound on the fixed-plane second coefficient | `FamRayAxial.lean` and `FamRayBounds.lean` |
-| The two singular orbits themselves | `FamCoreRowResult.lean` and `FamCoreBackResult.lean` |
+| On both regular end strips, $B(v,v)\geq \mathrm{mass}(x,W,v)/104$ for all sufficiently large indices | `uniform_back` in [FamEndFrameRates.lean](FamEndFrameRates.lean) |
+| $\lvert H_{ij}\rvert\leq C$ for every entry and $\lvert H_{ij}\rvert\leq Cx$ for $i,j\geq 2$ | `Ordinary` in [FamCoreBackContinuous.lean](FamCoreBackContinuous.lean) and `ordinary_bound` in [FamEndFrameRates.lean](FamEndFrameRates.lean) |
+| $\lvert H_{ij}\rvert\leq Cx^3W$ for $i,j\geq 4$, with a uniform bound on the fixed-plane second coefficient | `Axial` and `axial` in [FamPassStationary.lean](FamPassStationary.lean) |
+| At the singular orbits, a coframe estimate with a frequency threshold independent of the cutoff width | `Metric10.CoreBack.uniform` in [FamCoreBackContinuous.lean](FamCoreBackContinuous.lean) |
 
-The stronger estimate keeps the factor $W$ as it tends to zero. The proof derives these inequalities from the actual moving frame and the physical first tensor. It uses the same family for the estimates on the middle band and on the cores. In `FamRayAssembly.lean`, the radius of the overlap, the lower bound and the upper bounds are chosen before selecting the final sequence of perturbations.
+The factor $W$ matters because [Section4.lean](Section4.lean) defines the comparison form by
 
-The earlier round calculation in `GeoConclusion.lean` supplies the two period bounds near $m=0,\pm1$. The return map and first tensor are constructed in the family modules, including `FamChosen.lean`. The pointwise comparisons of Taylor coefficients in `FamPassSamples.lean` are applied to moving labels. Fifteen values determine the degree-two polynomial in four plane variables. The proof then estimates the whole polynomial, including the loss from minimizing over the plane.
+$$
+\mathrm{mass}(x,W,v)=v_0^2+v_1^2+x^2(v_2^2+v_3^2)+x^2Wv_4^2.
+$$
 
-## How the surface is identified
+Thus $1/104$ is a comparison coefficient for a degenerating form. The final sectional lower bound $m$ comes from a separate compactness argument. In [FamEndFrameRates.lean](FamEndFrameRates.lean), `all_ends` combines the regular end estimates. Then `assembly` fixes the overlap radius, combines the estimates with the middle band and the cores, and chooses the perturbation data.
 
-The base change is $z\mapsto1/z$ and multiplies the ordinary affine fiber coordinate by $z$. The other fiber chart uses the reciprocal. Thus the clutching rotation on the unit equator makes one turn.
+## Which manifold carries the metric?
 
-The incidence surface consists of pairs $([X:Y:Z],[A:B])$ satisfying $XB=YA$. The map in `IncidenceCharts.lean` uses the following representatives.
+[IncidenceCharts.lean](IncidenceCharts.lean) identifies the ruled surface with the incidence surface of pairs $([X:Y:Z],[A:B])$ satisfying $XB=YA$. The maps `exceptional` and `offCenter` identify the exceptional fiber with the projective line and the complement with the punctured projective plane.
 
-| Base | Ordinary fiber | Reciprocal fiber |
-| --- | --- | --- |
-| $[1:z]$ | $[w:zw:1]$ | $[1:z:w]$ |
-| $[z:1]$ | $[zw:w:1]$ | $[z:1:w]$ |
+[SumQuotient.lean](SumQuotient.lean) constructs the connected sum separately. Each projective plane has $[0:0:1]$ removed. On the punctured affine charts the gluing sends $(r,s)$ to $(r,s)/(|r|^2+|s|^2)$. The real Jacobian determinant is $-(|r|^2+|s|^2)^{-4}$ by `radial_jacobian` in [TangentCoordinates.lean](TangentCoordinates.lean). The map `twistedDiffeomorph` identifies this radial quotient with the ruled surface through the incidence surface.
 
-The projective points use Mathlib's projectivization. The comparison uses the quotient topology and the affine ratio charts. `IncidenceBlowDown.lean` identifies the exceptional fiber with the projective line and proves the projection is a homeomorphism away from the center.
+## How to check the curvature convention
 
-The connected-sum model is defined independently in `SumQuotient.lean`. Remove $[0:0:1]$ from each copy of the projective plane. On the common punctured affine four-space identify $(r,s)$ with $(r,s)/(|r|^2+|s|^2)$. This map fixes the unit sphere, interchanges its inside and outside and has real determinant $-(|r|^2+|s|^2)^{-4}$. The second piece carries the opposite orientation. `SumAtlas.lean` uses the projective charts of each punctured piece to prove the diffeomorphism in both directions. The formalization uses this explicit construction of the connected sum. It does not require a general classification theorem for four-manifolds.
+1. In [TangentCoordinates.lean](TangentCoordinates.lean), `LC.canonical` and `LC.unique` characterize the Levi-Civita symbols. The theorem `LC.section_eq` compares the coordinate formula with the covariant derivative commutator, including its sign and area normalization.
+2. In the same file, `tangentRiemann_in_chart` checks the tangent operator in every valid chart. Theorems `tangentValues_compact` and `positiveSectionalCurvature_uniform` give an attained positive minimum for the chosen metric.
+3. In [SumPositive.lean](SumPositive.lean), `pullMetric` constructs the smooth pullback. Theorems `sumCoeffs_pull` and `sumRiemann_pull` compare its coefficients and curvature operator with those on the ruled surface.
 
-## How to check the curvature interpretation
-
-1. `ConnectionAtlas.lean` characterizes the Christoffel symbols by the metric and torsion identities. It proves uniqueness, differentiability for fixed inputs, and the two covariant derivative identities for vector fields.
-2. `ConnectionCurvature.lean` computes $R(u,v)v$ by iterating covariant derivatives on commuting constant extensions. Theorem `section_eq` gives the sign and normalization in the original statement.
-3. `TangentConnection.lean` checks the resulting tangent operator in every chart. `TangentRange.lean` obtains compactness of the full set of sectional values. This gives an attained minimum that is strictly positive.
-4. `SumMetric.lean` constructs the smooth pullback by the explicit diffeomorphism. In `SumPositive.lean`, `sumCoeffs_pull` recovers the coefficients from the pulled-back metric. The calculation of `sumRiemann` uses those coefficients, and `sumRiemann_pull` proves agreement with the tangent operator on the ruled surface.
-
-The precise formal statement uses the project's curvature construction on Mathlib tangent spaces. It does not rely on a separate library definition of sectional curvature. The archive is intended to permit review of both the mathematical definitions and the proofs.
+The project defines its curvature operator on Mathlib tangent spaces. [checks/Bridge.lean](checks/Bridge.lean) checks the commutator comparison on the connected sum in every valid pulled-back chart. [checks/Vacuity.lean](checks/Vacuity.lean) checks inhabitation, real tangent dimension four, and existence of independent pairs at every point.

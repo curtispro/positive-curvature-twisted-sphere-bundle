@@ -54,7 +54,11 @@ def main (args : List String) : IO Unit := do
     `Twisted.positiveSectionalCurvature_riemann,
     `Twisted.Incidence.Metric.positiveSectionalCurvature,
     `Twisted.Incidence.SumModel.twistedDiffeomorph,
-    `Twisted.Incidence.SumModel.positiveSectionalCurvature]
+    `Twisted.Incidence.SumModel.positiveSectionalCurvature,
+    `verifiedConnectedSum, `verifiedSmoothMetric, `verifiedTangentMetric,
+    `verifiedBlowUpMetric, `verifiedTwistedCoordinateGoal, `ReleaseSanity.occupied,
+    `ReleaseSanity.dimensions, `ReleaseSanity.allTangentPairs, `ReleaseSanity.sanity,
+    `ReleaseSanity.allCharts, `Twisted.Incidence.SumModel.radial_orientation]
   for n in names do
     unless fresh.contains n do throw <| IO.userError s!"Expected project theorem {n}"
     let (_, s) := ((CollectAxioms.collect n).run replayed).run {}
@@ -62,4 +66,10 @@ def main (args : List String) : IO Unit := do
       unless [`propext, `Classical.choice, `Quot.sound].contains ax do
         throw <| IO.userError s!"Disallowed dependency {ax} of {n}"
     IO.println s!"Replayed {n} with axioms {s.axioms}"
+  let walk : CollectAxioms.M Unit := fresh.toList.forM (fun p => CollectAxioms.collect p.1)
+  let (_, allDeps) := (walk.run replayed).run {}
+  for ax in allDeps.axioms do
+    unless [`propext, `Classical.choice, `Quot.sound].contains ax do
+      throw <| IO.userError s!"Disallowed dependency {ax} in replayed declarations"
+  IO.println s!"Transitive axioms of all {fresh.size} replayed declarations: {allDeps.axioms}"
   IO.println "Kernel replay succeeded."

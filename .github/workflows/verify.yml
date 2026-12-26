@@ -50,7 +50,7 @@ jobs:
         run: |
           set -euo pipefail
           log="$RUNNER_TEMP/twisted-verification.log"
-          grep -Fqx 'The closed coordinate theorem and smooth metric passed the restricted-axiom audit.' "$log"
+          grep -Fqx 'Transitive axioms [propext, Classical.choice, Quot.sound]' "$log"
           grep -Fqx 'Kernel replay succeeded.' "$log"
           grep -Fqx 'The connected-sum proof passed the statement, axiom and kernel checks.' "$log"
           sha256sum --check --strict --quiet checks/SHA256SUMS

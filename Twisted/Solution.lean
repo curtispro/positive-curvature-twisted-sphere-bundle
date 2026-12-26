@@ -1,5 +1,4 @@
-import FamRayConclusion
-import Twisted.Intrinsic
+import FamEndFrameRates
 
 /-! The closed results. Both use the definitions in Target and Standard. -/
 set_option autoImplicit false

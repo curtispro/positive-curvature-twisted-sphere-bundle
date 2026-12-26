@@ -1,0 +1,31 @@
+import Verification
+import Lean.Util.ForEachExpr
+
+open Lean
+set_option maxHeartbeats 0
+/- Cross-check the size of all theorem proofs, including statements
+   and tests outside the main theorem's dependency graph. -/
+run_cmd do
+  let env ← getEnv
+  let mut proofs := 0
+  let mut nodes := 0
+  let mut modules := 0
+  let mut counted : NameSet := {}
+  for data in env.header.moduleData, m in env.header.moduleNames do
+    let mm := toString m
+    if ["Twisted","Fam","Geo","Step","Section","Incidence","Sum","Connection","BlowUp","Tangent",
+        "PositiveSurface","checks.","Verification"].any (fun p => mm.startsWith p) then
+      modules := modules+1
+      for c in data.constNames do
+        let some (.thmInfo ci) := env.find? c | continue
+        -- Independent modules may both generate the same equation lemma.
+        if counted.contains c then continue
+        counted := counted.insert c
+        proofs := proofs+1
+        let seen ← IO.mkRef ({} : Std.HashSet Expr)
+        ci.value.forEach' fun e => do
+          if (← seen.get).contains e then return false
+          seen.modify (·.insert e)
+          return true
+        nodes := nodes + (← seen.get).size
+  IO.println s!"All project modules {modules}, theorem declarations {proofs}, subexpressions summed over all proofs {nodes}"

@@ -1,68 +1,63 @@
 # Positive Sectional Curvature on CP² # C︦P︦² — A Lean 4 Formalization
 
-**Curtis Pro** · California State University, Stanislaus  
-TwistedLean v10 · Lean 4.24.0 · [Proof guide](Proof-guide.md) · [Verification workflow](https://github.com/curtispro/positive-curvature-twisted-sphere-bundle/actions/workflows/verify.yml)
+**Curtis Pro** · California State University, Stanislaus · v11.0.0 · Lean 4.24.0 · [Proof guide](Proof-guide.md) · [Citation](CITATION.cff)
 
-The main Lean declaration is [`Twisted.Incidence.SumModel.positiveSectionalCurvature`](SumPositive.lean#L107-L132). Its statement has no hypotheses. For the explicit smooth connected-sum model of $\mathbb{CP}^2 \# \overline{\mathbb{CP}}{}^2$, it produces a smooth Riemannian metric $G$ and one real constant $m>0$. For each point $x$ and every linearly independent real tangent pair $u,v$, it proves
+The principal theorem is [`Twisted.Incidence.SumModel.positiveSectionalCurvature`](SumPositive.lean). It has no hypotheses. For the explicit connected sum $\mathbb{CP}^2 \# \overline{\mathbb{CP}}{}^2$ obtained by radial inversion, the theorem supplies a smooth Riemannian metric $G$ and a single constant $m>0$. At every point and on every linearly independent real tangent pair $u,v$ it proves
 
 $$
- m \leq \frac{G_x(u,R_G(u,v)v)}
- {G_x(u,u)G_x(v,v)-G_x(u,v)^2}.
+m \leq \frac{G_x(u,R_G(u,v)v)}
+{G_x(u,u)G_x(v,v)-G_x(u,v)^2}.
 $$
 
-It also establishes positivity of the numerator and denominator separately, and existence and uniqueness of the Levi-Civita symbols in each of the four charts.
+The numerator and denominator are separately positive. The theorem also gives existence and uniqueness of the Levi-Civita symbols in every chart.
 
-## Reproduce the checks
+## Reproduce the verification
 
-Start in a clean checkout on Linux x86-64. The first run downloads the pinned toolchain and Mathlib dependencies. It requires Bash, Python 3, curl, git, tar, zstd, sha256sum and flock. The script writes a log in the project directory. Use `STEP_JOBS=2` to limit concurrency.
-
-```bash
-git clone https://github.com/curtispro/positive-curvature-twisted-sphere-bundle.git
-cd positive-curvature-twisted-sphere-bundle
-sha256sum --check --quiet checks/SHA256SUMS
-STEP_JOBS=2 bash Run.sh
-```
-
-For a source archive, run the last two commands in the extracted project directory. The full build concludes with `The connected-sum proof passed the statement, axiom and kernel checks.` The default Lake target and `bash check.sh --source` cover only parts of this process.
-
-After a successful build, inspect the main declaration and rerun its axiom check directly.
+From the root of a clean checkout or extracted source archive, run the following commands on Linux x86-64. The first run needs internet access to download Lean and the pinned Mathlib dependencies. Install Bash, Python 3.9 or newer, curl, git, tar, zstd, sha256sum and flock first if needed.
 
 ```bash
-export PATH="$PWD/.lean-runtime/lean-4.24.0-linux/bin:$HOME/.elan/bin:$PATH"
-lake env lean --stdin <<'LEAN'
-import SumPositive
-#check @Twisted.Incidence.SumModel.positiveSectionalCurvature
-#print axioms Twisted.Incidence.SumModel.positiveSectionalCurvature
-LEAN
+sha256sum --check --strict --quiet checks/SHA256SUMS
+bash Run.sh
 ```
 
-## What is formalized
+The default run builds every project module from source. The last line of a successful run reads `The connected-sum proof passed the statement, axiom and kernel checks.` See `.lake/verification.log` for the run and `.lake/short-logs/` for compiler output. With the dependencies already present, use `bash Run.sh --offline`. Use `STEP_JOBS=1 bash Run.sh` to reduce peak memory during compilation. The optional `--resume` flag reuses local object files that are at least as recent as their inputs. Use a clean extraction for independent verification.
 
-* [SumQuotient.lean](SumQuotient.lean) defines the domain by removing a point from each of two copies of the complex projective plane and identifying their punctured affine charts by radial inversion. [SumRadialJacobian.lean](SumRadialJacobian.lean) and [SumInversionOrientation.lean](SumInversionOrientation.lean) describe the orientation calculation.
-* [Twisted/Standard.lean](Twisted/Standard.lean) and [Twisted/Target.lean](Twisted/Target.lean) specify the coordinate statement. [Twisted/Solution.lean](Twisted/Solution.lean) proves it. [TangentConnection.lean](TangentConnection.lean) gives a uniform bound on the ruled surface.
-* [SumAtlas.lean](SumAtlas.lean) identifies the connected sum with the ruled surface through the incidence surface. [SumPositive.lean](SumPositive.lean) pulls back the metric and proves the curvature comparison.
-* The metric is a Mathlib `Bundle.ContMDiffRiemannianMetric`. The project defines its curvature operator in coordinates. [ConnectionAtlas.lean](ConnectionAtlas.lean) and [ConnectionCurvature.lean](ConnectionCurvature.lean) derive the Levi-Civita and commutator formulas. [SurfaceAudit.lean](SurfaceAudit.lean) states the expected conclusion separately, including the tangent spaces and the metric type.
+## Changes in this edition
 
-Independent review is welcome, especially of the identification of the glued manifold and the relationship between the chart formula and geometric sectional curvature. Lean checks the statements against the definitions in this repository. The interpretation of those definitions is a separate mathematical question.
+The theorem has the same statement as in [v10.0.0](https://github.com/curtispro/positive-curvature-twisted-sphere-bundle/releases/tag/v10.0.0). The proof of the theorem and its dependencies uses **2,550,267 fewer distinct subexpressions**, summed over the individual proof bodies. The axiom policy is unchanged.
 
-## Verification record
+| Measure | v10.0.0 | v11.0.0 | Change |
+| --- | ---: | ---: | ---: |
+| Subexpressions in reachable theorem proofs | 9,022,373 | 6,472,106 | −28.27% |
+| Subexpressions including other reachable bodies | 9,204,149 | 6,653,771 | −27.71% |
+| Lean source lines including comments and blank lines | 100,343 | 60,842 | −39.37% |
+| Lean source files | 634 | 83 | |
 
-The pinned Mathlib commit is `f897ebcf72cd16f89ab4577d0c826cd14afaafc7`. The permitted axiom list is `propext`, `Classical.choice` and `Quot.sound`. [The surface log](checks/logs/v10-surface.txt) includes the final statement, axiom lists, and replay results. [The construction log](checks/logs/v10-release.txt) records the coordinate stage. [Negative controls](checks/logs/v10-negative-control.txt) demonstrate two intentional failures of the audit.
+- [Twisted/Radial.lean](Twisted/Radial.lean) defines `poly_close`. Lean's `grobner` tactic checks polynomial identities by reflection, with `ring` as a fallback. See the numerator identity in [Twisted/IntegralProof.lean](Twisted/IntegralProof.lean).
+- [StepPole.lean](StepPole.lean), [FamPassMix.lean](FamPassMix.lean) and [FamRightReduction.lean](FamRightReduction.lean) assemble multilinear maps from existing linear maps. The pole tensor still evaluates to its original formula by `rfl`.
+- [GeoKoszulGamma.lean](GeoKoszulGamma.lean) proves the linear exchange identity on the six strictly ordered index pairs and uses symmetry for the other ten. Shared finite case lemmas also shorten the frame and curvature matrix calculations.
 
-[KernelReplay.lean](checks/KernelReplay.lean) replays 15,596 project declarations across 614 imported project modules over Mathlib, including 10,804 theorem declarations. It reports five compiler-generated runtime implementations separately. This check reuses Lean’s kernel in a fresh environment. These counts refer to the import of `SumPositive`, including declarations unused by the final theorem.
+### Reproduce the counts
 
-Two supplementary checks are available after the full build. [Vacuity.lean](checks/Vacuity.lean) shows that the space is inhabited and every tangent space has dimension four and contains linearly independent pairs. [Bridge.lean](checks/Bridge.lean) checks the curvature identity in every valid pulled-back chart for arbitrary Levi-Civita symbols of the pulled-back metric.
+From the verified v11 project, run `bash checks/Measure.sh`. To compare with a built v10 checkout, run `bash checks/Measure.sh /path/to/built-v10` from the same v11 project. Both runs use the same [Lean counter](checks/ProofSize.in). For all 82 modules in the v11 verification build, including proofs outside the main theorem’s dependencies, run `bash checks/Measure.sh --all`.
 
-```bash
-export PATH="$PWD/.lean-runtime/lean-4.24.0-linux/bin:$HOME/.elan/bin:$PATH"
-lake env lean --stdin < checks/Vacuity.lean
-lake env lean --stdin < checks/Bridge.lean
-```
+The default counter follows the main theorem’s dependencies with `Lean.CollectAxioms`. It counts structurally distinct `Expr` nodes in each reachable project proof, including auxiliary theorems, and adds the results. An expression shared by two proofs counts once in each. The combined count includes other reachable bodies such as definitions. Counts exclude external libraries.
 
-## Citation and contributions
+[VERIFIED.txt](VERIFIED.txt) records the local kernel replay and comparisons. The intermediate “Compact” edition mentioned in that log was a working version between v10 and v11. The public version comparison above uses v10 directly.
 
-See [CITATION.cff](CITATION.cff) and identify the release or commit you used. The formalization and verification scripts were developed with substantial assistance from OpenAI ChatGPT and Codex. Please report reproducibility problems with the commit, operating system, Lean version and relevant log excerpt.
+The [Zenodo record for v10](https://doi.org/10.5281/zenodo.25641125) identifies the earlier release. Some intermediate results now share files, and several unused approaches remain only in v10. Imports of earlier intermediate files may need updating.
 
-## License
+## Where to read the proof
 
-The Lean project, supporting scripts and included documentation are available under the [MIT License](LICENSE). External dependencies retain their own licenses.
+- [SumPositive.lean](SumPositive.lean) gives the final pullback argument. [Verification.lean](Verification.lean) checks the coordinate, smooth, tangent, blow-up and connected-sum conclusions against explicit types.
+- [Twisted/Target.lean](Twisted/Target.lean) and [Twisted/Standard.lean](Twisted/Standard.lean) give the coordinate definitions. [FamEndFrameRates.lean](FamEndFrameRates.lean) closes the uniform estimate used in [Twisted/Solution.lean](Twisted/Solution.lean).
+- [IncidenceCharts.lean](IncidenceCharts.lean) and [SumQuotient.lean](SumQuotient.lean) construct the manifolds and diffeomorphisms. [TangentCoordinates.lean](TangentCoordinates.lean) contains the tangent curvature formula and the orientation calculation. [BlowUpMetric.lean](BlowUpMetric.lean) treats the incidence model.
+- [checks/Bridge.lean](checks/Bridge.lean) proves that the curvature operator agrees with the Levi-Civita commutator in each valid pulled-back chart. [checks/Vacuity.lean](checks/Vacuity.lean) checks inhabitation, tangent dimension four, and existence of independent tangent pairs.
+
+## Scope of the checks
+
+The metric uses Mathlib's `Bundle.ContMDiffRiemannianMetric`. The project defines its own connected sum and curvature operator. Lean checks proofs relative to those definitions. Their geometric interpretation is a separate subject for mathematical review.
+
+The pinned Mathlib revision is `f897ebcf72cd16f89ab4577d0c826cd14afaafc7`. The only permitted transitive axioms are `propext`, `Classical.choice` and `Quot.sound`. [KernelReplay.lean](checks/KernelReplay.lean) checks the project again over a fresh Mathlib environment using Lean's own kernel. Runtime implementations are listed separately. The isolated negative controls in [controls.py](checks/controls.py) require Lean to reject an extra hypothesis and a test axiom. The arithmetic cross-checks recompute the polynomial data in exact rational arithmetic.
+
+The formalization and supporting scripts were developed with substantial assistance from OpenAI ChatGPT and Codex. The project is distributed under the [MIT License](LICENSE). External dependencies retain their own licenses.

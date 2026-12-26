@@ -1,11 +1,9 @@
-import FamCharts
 import FamVelocity
-import FamResonance
-import GeoRadius
+import GeoAdjustCont
 
+noncomputable section
 /-! An actual cylinder and atlas for every smooth angular gluing.
 All chart vectors are derivatives of the prescribed paths. -/
-noncomputable section
 set_option autoImplicit false
 namespace Twisted.Glide
 open Hopf AngularCharts Atlas Filter Topology
@@ -48,4 +46,3 @@ theorem regular_atlas : (OrbitCoordinates.of_injective (angular ha p hf hi).inje
   (angular ha p hf hi).regular_of_chosen hf hi (velocities ha p hf hi)
 
 end Twisted.Glide
-end

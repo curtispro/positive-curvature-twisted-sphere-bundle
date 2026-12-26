@@ -1,8 +1,7 @@
-import StepLevels
-import StepSpectral
+import StepKernel
 
-/-! Euler evaluation of the homogeneous matrix coefficients. -/
 noncomputable section
+/-! Euler evaluation of the homogeneous matrix coefficients. -/
 set_option autoImplicit false
 set_option maxHeartbeats 900000
 namespace Twisted.Level8
@@ -28,7 +27,7 @@ theorem twist (p : Polynomial ℂ) (a : ℂ) (k : ℕ) :
     rw [← C_mul_X_pow_eq_monomial, mul_comp, C_comp, pow_comp, X_comp,
       mul_pow, ← map_pow, ← mul_assoc, ← map_mul, coeff_C_mul_X_pow, coeff_C_mul_X_pow]
     split
-    next h => subst n; ring
+    next h => subst n; poly_close
     next => ring
 
 def z₀ (o : Orbit) : Polynomial ℂ := C (c o:ℂ) + C (s o:ℂ)*X
@@ -37,12 +36,12 @@ def w₀ (o : Orbit) : Polynomial ℂ := C (-(s o:ℂ)) + C (c o:ℂ)*X
 theorem Euler.Z_eq {o : Orbit} {q : Label} {φ x : ℝ} (h : Euler o q φ x) :
     Z q.val = C (phase (φ+x)) * (z₀ o).comp (C (phase (-2*φ)) * X) := by
   have h₁ : phase (φ+x) * phase (-2*φ) = phase (-(φ-x)) := by
-    rw [← phase_add]; congr 1; ring
+    rw [← phase_add]; congr 1; poly_close
   rw [Z,z₀,add_comp,mul_comp,C_comp,C_comp,X_comp]
   rw [mul_add,← mul_assoc,← mul_assoc]
   simp only [← map_mul]
   rw [show phase (φ+x) * (s o:ℂ) * phase (-2*φ) = phase (-(φ-x)) * s o by
-    rw [← h₁]; ring]
+    rw [← h₁]; poly_close]
   simp only [phase_formula,Real.cos_neg,Real.sin_neg,h.re,h.im,h.j,h.i]
   push_cast
   congr 2 <;> try congr 1
@@ -51,12 +50,12 @@ theorem Euler.Z_eq {o : Orbit} {q : Label} {φ x : ℝ} (h : Euler o q φ x) :
 theorem Euler.W_eq {o : Orbit} {q : Label} {φ x : ℝ} (h : Euler o q φ x) :
     W q.val = C (phase (φ-x)) * (w₀ o).comp (C (phase (-2*φ)) * X) := by
   have h₁ : phase (φ-x) * phase (-2*φ) = phase (-(φ+x)) := by
-    rw [← phase_add]; congr 1; ring
+    rw [← phase_add]; congr 1; poly_close
   rw [W,w₀,add_comp,mul_comp,C_comp,C_comp,X_comp]
   rw [mul_add,← mul_assoc,← mul_assoc]
   simp only [← map_mul]
   rw [show phase (φ-x) * (c o:ℂ) * phase (-2*φ) = phase (-(φ+x)) * c o by
-    rw [← h₁]; ring]
+    rw [← h₁]; poly_close]
   simp only [phase_formula,Real.cos_neg,Real.sin_neg,h.re,h.im,h.j,h.i]
   push_cast
   congr 2 <;> try congr 1
@@ -75,7 +74,7 @@ theorem Euler.representation {o : Orbit} {q : Label} {φ x : ℝ} (h : Euler o q
   have hj' : j ≤ n := Nat.le_of_lt_succ (Finset.mem_range.mp hj)
   rw [h.Z_eq,h.W_eq,mul_pow,mul_pow,← map_pow,← map_pow,← pow_comp,← pow_comp]
   rw [show ∀ a b c d e : Polynomial ℂ, a * (b*c) * (d*e) = (a*b*d) * (c*e)
-        from fun a b c d e => by ring,
+        from fun a b c d e => by poly_close,
       ← map_mul, ← map_mul, ← mul_comp, coeff_C_mul, twist]
   have hm : (ℓ:ℝ)+2*(((n-ℓ)/2:ℕ):ℝ) = n := by
     exact_mod_cast (show ℓ+2*((n-ℓ)/2) = n by omega)
@@ -86,7 +85,7 @@ theorem Euler.representation {o : Orbit} {q : Label} {φ x : ℝ} (h : Euler o q
     linear_combination -φ * hm
   unfold projection
   rw [← hu]
-  ring
+  poly_close
 
 theorem projection_north (ℓ n j : ℕ) :
     projection .north ℓ n j = if j = (n-ℓ)/2 then 1 else 0 := by
@@ -117,12 +116,12 @@ theorem projection_meridian {ℓ n j : ℕ} (ho : n%2 = 1) (hj : j ≤ n) :
       change ((Real.sqrt 2 : ℂ)/2)*_ = _
       linear_combination hs/2
     conv_lhs => rw [show n = 2*((n-1)/2)+1 by omega, pow_succ,pow_mul,hsq,one_div,inv_pow,hsq']
-    ring
+    poly_close
 
   rw [projection,hz,hw,mul_pow,mul_pow,mul_mul_mul_comm,← map_pow,← map_pow,
     ← map_mul,coeff_C_mul,binom_coeff n j _ hj,neg_eq_neg_one_mul a,mul_pow,
     ← mul_assoc, mul_right_comm _ ((-1:ℂ)^j), ← pow_add,Nat.sub_add_cancel hj,hu,ha]
-  ring
+  poly_close
 
 def synth (o : Orbit) (φ x : ℝ) (ℓ : ℕ) (w : Fin 10 → ℂ) :=
   match o with
@@ -157,7 +156,7 @@ theorem Euler.column_synth {o : Orbit} {q : Label} {φ x : ℝ} (h : Euler o q �
     · have hm : (t.n:ℝ)+ℓ = 2*(((t.n+ℓ)/2:ℕ):ℝ) := by
         exact_mod_cast (show t.n+ℓ = 2*((t.n+ℓ)/2) by omega)
       rw [← hm,projection_south hℓ he (by omega),if_pos rfl,
-        show ℓ*φ + ((t.n:ℝ)-(t.n+ℓ))*x = ℓ*φ-ℓ*x by ring]
+        show ℓ*φ + ((t.n:ℝ)-(t.n+ℓ))*x = ℓ*φ-ℓ*x by poly_close]
       rfl
     · intro j hj hne
       rw [projection_south hℓ he (Nat.le_of_lt_succ (Finset.mem_range.mp hj)),
@@ -202,7 +201,6 @@ theorem Euler.column_synth {o : Orbit} {q : Label} {φ x : ℝ} (h : Euler o q �
       dsimp only [column,g]
       rw [if_pos (show j+off < 8 by omega),if_pos (show off ≤ j+off ∧ j+off ≤ off+t.n by omega),
         Nat.add_sub_cancel]
-      ring
+      poly_close
 
 end Twisted.Level8
-end

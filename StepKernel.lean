@@ -1,4 +1,9 @@
-import Twisted
+import Section6
+
+noncomputable section
+open scoped ContDiff
+set_option autoImplicit false
+set_option maxHeartbeats 1300000
 
 /-!
 # Sections 5 and 9. Round first variation in the linear kernel
@@ -9,11 +14,8 @@ data. Applying the inverse twice cancels the radial second derivative of
 the XX entry. The tensor construction keeps the purely tangential lift
 separate from the smoothly supported radial correction.
 -/
-noncomputable section
-set_option autoImplicit false
 namespace Twisted.Kernel9
 open MeasureTheory Filter Topology
-open scoped ContDiff
 open Hopf
 
 /-- For the round flow the half-period shift is the antipodal deck map. -/
@@ -51,11 +53,6 @@ theorem Odd.primitive_odd (h : Odd F) : Odd (primitive F) := by
   simp only [primitive,he,intervalIntegral.integral_neg]
   ring
 
-theorem U_continuous (h : Continuous F) : Continuous (U F) :=
-  primitive_continuous (primitive_continuous h)
-
-theorem Odd.U_odd (h : Odd F) : Odd (U F) := h.primitive_odd.primitive_odd
-
 theorem primitive_translate (F : Label → ℝ) (q : Label) :
     (fun s => primitive F (spin s q)) =
       fun s => -TimeFTC.moving (fun t => F (spin t q)) 0 Real.pi s / 2 := by
@@ -89,8 +86,7 @@ theorem along_U (hc : Continuous F) (ho : Odd F) :
   along_primitive (primitive_continuous hc) ho.primitive_odd
 
 theorem along_twice_U (hc : Continuous F) (ho : Odd F) :
-    along spin (along spin (U F)) = F := by
-  rw [along_U hc ho,along_primitive hc ho]
+    along spin (along spin (U F)) = F := by rw [along_U hc ho,along_primitive hc ho]
 
 def SmoothLabel (F : Label → ℝ) : Prop :=
   ∃ f : Atlas.X → ℝ, (∀ n : ℕ, ContDiff ℝ n f) ∧ ∀ q : Label, f q.val = F q
@@ -137,11 +133,6 @@ theorem bPlus_right {t : ℝ} (ht : Real.pi-1/4 ≤ t) : bPlus t = Real.pi-t :=
 
 theorem bPlus_zero {t : ℝ} (ht : t ≤ Real.pi-1/2) : bPlus t = 0 :=
   bMinus_zero (by linarith)
-
-theorem disjoint (t : ℝ) : bMinus t = 0 ∨ bPlus t = 0 := by
-  rcases le_total (1/2) t with h | h
-  · exact Or.inl (bMinus_zero h)
-  · exact Or.inr (bPlus_zero (by linarith [Real.pi_gt_three]))
 
 def secondD (b : ℝ → ℝ) := deriv (deriv b)
 
@@ -198,12 +189,6 @@ theorem right_collar (Fm Fp : Label → ℝ) {t : ℝ} (ht : Real.pi-1/4 < t) (q
     kXX Fm Fp t q = (Real.pi-t) * Fp q ∧ kTX t q = 0 ∧ kTT Fm Fp t q = 0 := by
   obtain ⟨ha,hb,hc,hd⟩ := right_profiles ht
   simp [kXX,kTX,kTT,ha,hb,hc,hd]
-
-theorem kTT_support (Fm Fp : Label → ℝ) : InteriorSupport (kTT Fm Fp) := by
-  refine ⟨1/4,by norm_num,?_⟩
-  intro t q ht
-  exact ht.elim (fun h => (left_collar Fm Fp h q).2.2)
-    (fun h => (right_collar Fm Fp (by linarith) q).2.2)
 
 theorem kXX_smooth (hm : SmoothLabel Fm) (hp : SmoothLabel Fp) : SmoothField (kXX Fm Fp) := by
   obtain ⟨f,hf,ef⟩ := hm
@@ -267,35 +252,7 @@ theorem kTT_second (hm : Continuous Fm) (hom : Odd Fm)
     (Gm := Fm) (Gp := Fp) _ _ (fun x => primitive_hasDerivAt hm hom x 0)
     (fun x => primitive_hasDerivAt hp hop x 0)) q
 
-structure Entries (k : Atlas.Tensor) (Fm Fp : Label → ℝ) : Prop where
-  xx : ∀ t q, regular t → cylinder.pull k cylinder.X cylinder.X t q = kXX Fm Fp t q
-  tx : ∀ t q, regular t → cylinder.pull k cylinder.T cylinder.X t q = kTX t q
-  tt : ∀ t q, regular t → cylinder.pull k cylinder.T cylinder.T t q = kTT Fm Fp t q
-
 variable {k : Atlas.Tensor}
-
-theorem Entries.kernel (h : Entries k Fm Fp) (hm : Continuous Fm) (hom : Odd Fm)
-    (hp : Continuous Fp) (hop : Odd Fp) (t : ℝ) (q : Label) (ht : regular t) :
-    cylinder.lin k t q = 0 := by
-  have hx : (fun r => cylinder.pull k cylinder.X cylinder.X r q) =ᶠ[𝓝 t]
-      (fun r => kXX Fm Fp r q) := by
-    filter_upwards [Ioo_mem_nhds ht.1 ht.2] with r hr
-    exact h.xx r q hr
-  have hmixed : (fun r => along cylinder.φ (cylinder.pull k cylinder.T cylinder.X r) q)
-      =ᶠ[𝓝 t] (fun _ => (0:ℝ)) := by
-    filter_upwards [Ioo_mem_nhds ht.1 ht.2] with r hr
-    have he : cylinder.pull k cylinder.T cylinder.X r = fun _ => 0 :=
-      funext (fun p => h.tx r p hr)
-    rw [he]
-    exact deriv_const _ _
-  have he : cylinder.pull k cylinder.T cylinder.T t = kTT Fm Fp t :=
-    funext (fun p => h.tt t p ht)
-  unfold Cylinder.lin
-  rw [hmixed.deriv_eq,deriv_const,hx.deriv.deriv_eq,he]
-  change 0 - secondD (fun r => kXX Fm Fp r q) t / 2 -
-    along spin (along spin (kTT Fm Fp t)) q / 2 = 0
-  rw [kXX_second,kTT_second hm hom hp hop]
-  ring
 
 open Atlas
 
@@ -312,8 +269,8 @@ def form (d : Direction) (c : Chart) (p : X) : X →ₗ[ℝ] ℝ where
     | .angular => (chartComponent c p v).α
     | .first => -(chartComponent c p v).γL
     | .second => (chartComponent c p v).βL
-  map_add' u v := by cases d <;> simp [chartComponent,coframe,σ₁,σ₂,σ₃] <;> ring
-  map_smul' a v := by cases d <;> simp [chartComponent,coframe,σ₁,σ₂,σ₃] <;> ring
+  map_add' u v := by cases d <;> simp [chartComponent,coframe,σ₁,σ₂,σ₃] <;> poly_close
+  map_smul' a v := by cases d <;> simp [chartComponent,coframe,σ₁,σ₂,σ₃] <;> poly_close
 
 theorem form_change (l : Direction) {c d : Chart} {p : X} (hw : w p ≠ 0)
     (h : overlap c d p) (v : X) :
@@ -396,15 +353,6 @@ theorem value_selected (f : FieldOnCylinder) {t : ℝ} (ht : regular t) (q : Lab
   change value f (chart q) (point (ρ t) q) = _
   rw [value,dif_pos hw,he.1,he.2]
 
-theorem form_T (d : Direction) {t : ℝ} (ht : regular t) (q : Label) :
-    form d (cylinder.chart t q) (cylinder.point t q) (cylinder.T t q) =
-      match d with | .radial => (1:ℝ) | _ => 0 := by
-  have he : chartComponent (chart q) (point (ρ t) q) (cylinder.T t q) = ⟨1,0,0,0,0,0⟩ := by
-    rw [chartComponent_selected ht]
-    simpa using flatPair t q 1 0 ht
-  change form d (chart q) (point (ρ t) q) _ = _
-  cases d <;> simp [form,he]
-
 theorem form_X (d : Direction) {t : ℝ} (ht : regular t) (q : Label) :
     form d (cylinder.chart t q) (cylinder.point t q) (cylinder.X t q) =
       match d with | .angular => (1:ℝ) | _ => 0 := by
@@ -461,29 +409,8 @@ theorem Coeffs.symmetry (a : Coeffs) (c : Chart) (p : X) (i j : I4) :
     a.tensor c p i j = a.tensor c p j i := by
   simp only [tensor,Pi.add_apply,cross_symm _ _ _ c p i j,pair_symm _ _ _ c p i j]
 
-set_option maxHeartbeats 600000 in
-theorem Coeffs.pull_entries (a : Coeffs) (t : ℝ) (q : Label) (ht : regular t) :
-    cylinder.pull a.tensor cylinder.T cylinder.T t q = a.tt t q ∧
-    cylinder.pull a.tensor cylinder.T cylinder.X t q = a.tk t q ∧
-    cylinder.pull a.tensor cylinder.X cylinder.X t q = a.kk t q := by
-  simp [tensor,cross,Cylinder.pull,eval_add,eval_pair,value_selected _ ht,form_T _ ht,form_X _ ht]
-
-theorem Coeffs.entries (a : Coeffs) (Fm Fp : Label → ℝ) (htt : a.tt = kTT Fm Fp)
-    (htk : a.tk = kTX) (hkk : a.kk = kXX Fm Fp) : Entries a.tensor Fm Fp := by
-  constructor
-  · intro t q ht
-    rw [(a.pull_entries t q ht).2.2, hkk]
-  · intro t q ht
-    rw [(a.pull_entries t q ht).2.1, htk]
-  · intro t q ht
-    rw [(a.pull_entries t q ht).1, htt]
-
 def Coeffs.ofMixed (Fm Fp : Label → ℝ) (ti tj ki kj ii jj : FieldOnCylinder) : Coeffs :=
   ⟨kTT Fm Fp, kTX, ti, tj, kXX Fm Fp, ki, kj, ii, fun _ _ => 0, jj⟩
-
-theorem ofMixed_entries (Fm Fp : Label → ℝ) (ti tj ki kj ii jj : FieldOnCylinder) :
-    Entries (Coeffs.ofMixed Fm Fp ti tj ki kj ii jj).tensor Fm Fp :=
-  Coeffs.entries _ Fm Fp rfl rfl rfl
 
 theorem form_smooth (d : Direction) (c : Chart) {p : X} (hw : w p ≠ 0) (v : X) :
     ContDiffAt ℝ ∞ (fun x => form d c x v) p := by
@@ -510,99 +437,607 @@ theorem value_smooth {f : FieldOnCylinder} (hf : SmoothField f)
   rw [value,dif_pos hy,← he]
   rfl
 
-theorem value_zero_near_core {f : FieldOnCylinder} (hf : InteriorSupport f)
-    (c : Chart) {p : X} (hw : w p = 0) : ∀ᶠ y in 𝓝 p, value f c y = 0 := by
-  obtain ⟨a,ha,hf⟩ := hf
-  have hc : Continuous (chartDepth c) := continuous_const.mul
-    (Real.continuous_arctan.comp (Real.continuous_sqrt.comp (fiberSquare_smooth c).continuous))
-  filter_upwards [hc.continuousAt.eventually (gt_mem_nhds (show chartDepth c p < a by
-    rwa [chartDepth_zero c hw]))] with y hy
-  by_cases h : w y ≠ 0
-  · rw [value,dif_pos h]
-    apply hf
-    change chartDepth c y < a at hy
-    rw [chartDepth_eq c h] at hy
-    split at hy
-    · right; linarith
-    · exact Or.inl hy
-  · rw [value,dif_neg h]
-
-theorem pair_smooth (d e : Direction) {f : FieldOnCylinder} (hf : SmoothField f)
-    (hs : InteriorSupport f) (c : Chart) (i j : I4) (n : ℕ) :
-    ContDiff ℝ n (fun p => pair d e f c p i j) := by
-  apply contDiff_iff_contDiffAt.mpr
-  intro p
-  by_cases hp : w p ≠ 0
-  · exact contDiffAt_infty.mp (((value_smooth hf c hp).mul
-      (form_smooth d c hp (Pi.single i 1))).mul (form_smooth e c hp (Pi.single j 1))) n
-  · apply (contDiffAt_const (c := (0:ℝ))).congr_of_eventuallyEq
-    filter_upwards [value_zero_near_core hs c (not_ne_iff.mp hp)] with y hy
-    simp [pair,hy]
-
-def correction (Fm Fp : Label → ℝ) : Tensor := pair .radial .radial (kTT Fm Fp)
-
-theorem correction_variation (hm : SmoothLabel Fm) (hp : SmoothLabel Fp) :
-    Variation (correction Fm Fp) :=
-  ⟨pair_smooth _ _ (kTT_smooth hm hp) (kTT_support Fm Fp),
-    pair_symm _ _ _, pair_compatible _ _ _⟩
-
-/-- The scalar coefficients extend smoothly in the product coordinates.
-This condition is independent of regularity in the charts at the two cores. -/
-structure Coeffs.Smooth (a : Coeffs) : Prop where
-  tt : SmoothField a.tt
-  tk : SmoothField a.tk
-  ti : SmoothField a.ti
-  tj : SmoothField a.tj
-  kk : SmoothField a.kk
-  ki : SmoothField a.ki
-  kj : SmoothField a.kj
-  ii : SmoothField a.ii
-  ij : SmoothField a.ij
-  jj : SmoothField a.jj
-
-theorem ofMixed_smooth (hm : SmoothLabel Fm) (hp : SmoothLabel Fp)
-    {ti tj ki kj ii jj : FieldOnCylinder} (hti : SmoothField ti) (htj : SmoothField tj)
-    (hki : SmoothField ki) (hkj : SmoothField kj) (hii : SmoothField ii) (hjj : SmoothField jj) :
-    (Coeffs.ofMixed Fm Fp ti tj ki kj ii jj).Smooth := by
-  have h0 : SmoothField (fun _ _ => 0) := ⟨fun _ => 0,fun _ => contDiff_const,fun _ _ => rfl⟩
-  exact ⟨kTT_smooth hm hp, h0, hti, htj, kXX_smooth hm hp, hki, hkj, hii, h0, hjj⟩
-
 theorem pair_smooth_regular (d e : Direction) {f : FieldOnCylinder} (hf : SmoothField f)
     (c : Chart) {p : X} (hp : w p ≠ 0) (i j : I4) :
     ContDiffAt ℝ ∞ (fun y => pair d e f c y i j) p :=
   ((value_smooth hf c hp).mul (form_smooth d c hp (Pi.single i 1))).mul
     (form_smooth e c hp (Pi.single j 1))
 
-theorem cross_smooth_regular (d e : Direction) {f : FieldOnCylinder} (hf : SmoothField f)
-    (c : Chart) {p : X} (hp : w p ≠ 0) (i j : I4) :
-    ContDiffAt ℝ ∞ (fun y => cross d e f c y i j) p :=
-  (pair_smooth_regular d e hf c hp i j).add (pair_smooth_regular e d hf c hp i j)
-
-theorem Coeffs.Smooth.regular {a : Coeffs} (h : a.Smooth) (c : Chart)
-    {p : X} (hp : w p ≠ 0) (i j : I4) :
-    ContDiffAt ℝ ∞ (fun y => a.tensor c y i j) p := by
-  have htt := pair_smooth_regular .radial .radial h.tt c hp i j
-  have htk := cross_smooth_regular .radial .angular h.tk c hp i j
-  have hti := cross_smooth_regular .radial .first h.ti c hp i j
-  have htj := cross_smooth_regular .radial .second h.tj c hp i j
-  have hkk := pair_smooth_regular .angular .angular h.kk c hp i j
-  have hki := cross_smooth_regular .angular .first h.ki c hp i j
-  have hkj := cross_smooth_regular .angular .second h.kj c hp i j
-  have hii := pair_smooth_regular .first .first h.ii c hp i j
-  have hij := cross_smooth_regular .first .second h.ij c hp i j
-  have hjj := pair_smooth_regular .second .second h.jj c hp i j
-  exact (((((((((htt.add htk).add hti).add htj).add hkk).add hki).add hkj).add hii).add hij).add hjj)
-
-theorem Coeffs.Smooth.variation {a : Coeffs} (h : a.Smooth)
-    (hcore : ∀ c p, w p = 0 → ∀ i j, ContDiffAt ℝ ∞ (fun y => a.tensor c y i j) p) :
-    Variation a.tensor := by
-  refine ⟨?_,a.symmetry,a.compatible⟩
-  intro c i j n
-  apply contDiff_iff_contDiffAt.mpr
-  intro p
-  by_cases hw : w p = 0
-  · exact contDiffAt_infty.mp (hcore c p hw i j) n
-  · exact contDiffAt_infty.mp (h.regular c hw i j) n
-
 end Twisted.Kernel9
-end
+
+/-! Fourier reconstruction on the three exceptional levels of the spin flow. -/
+namespace Twisted.Level8
+open Interpolation
+
+inductive Orbit where
+  | meridian
+  | north
+  | south
+  deriving DecidableEq
+
+def level : Orbit → ℝ
+  | .meridian => 0
+  | .north => 1
+  | .south => -1
+
+def c : Orbit → ℝ
+  | .meridian => Real.sqrt 2/2
+  | .north => 1
+  | .south => 0
+
+def s : Orbit → ℝ
+  | .meridian => Real.sqrt 2/2
+  | .north => 0
+  | .south => 1
+
+structure Euler (o : Orbit) (q : Label) (φ x : ℝ) : Prop where
+  re : q.val 0 = c o * Real.cos (φ+x)
+  im : q.val 3 = c o * Real.sin (φ+x)
+  j : q.val 2 = s o * Real.cos (φ-x)
+  i : q.val 1 = -s o * Real.sin (φ-x)
+
+theorem Euler.spin {o : Orbit} {q : Label} {φ x : ℝ} (h : Euler o q φ x) (t : ℝ) :
+    Euler o (Hopf.spin t q) φ (x+t) := by
+  have hs : φ-(x+t) = φ-x-t := by poly_close
+  constructor <;> simp only [Hopf.spin, Hopf.rotate, Pi.add_apply, Pi.smul_apply,
+    smul_eq_mul, Hopf.gen0, Hopf.gen1, Hopf.gen2, Hopf.gen3, h.re,h.im,h.j,h.i,
+    hs, ← add_assoc φ x, Real.cos_sub,Real.sin_sub,Real.cos_add,Real.sin_add] <;> poly_close
+
+theorem polar (u v r : ℝ) (hr : 0 ≤ r) (he : u^2 + v^2 = r^2) :
+    ∃ θ : ℝ, u = r*Real.cos θ ∧ v = r*Real.sin θ := by
+  let z : ℂ := ⟨u,v⟩
+  have hz : ‖z‖ = r := by
+    rw [Complex.norm_def,Complex.normSq_apply]
+    change Real.sqrt (u*u+v*v) = r
+    rw [← sq, ← sq, he, Real.sqrt_sq hr]
+  by_cases h : z = 0
+  · have hu : u = 0 := congrArg Complex.re h
+    have hv : v = 0 := congrArg Complex.im h
+    have hr' : r = 0 := by rw [← hz,h,norm_zero]
+    exact ⟨0,by simp [hu,hr'],by simp [hv,hr']⟩
+  refine ⟨z.arg,?_,?_⟩
+  · rw [Complex.cos_arg h,← hz,mul_div_cancel₀ _ (norm_ne_zero_iff.mpr h)]
+  · rw [Complex.sin_arg,← hz,mul_div_cancel₀ _ (norm_ne_zero_iff.mpr h)]
+
+theorem euler_of_level {q : Label} {o : Orbit} (hq : roundClairaut q = level o) :
+    ∃ φ x, Euler o q φ x := by
+  have hu := q.property
+  simp [Fin.sum_univ_succ] at hu
+  change (q.val 0)^2 + ((q.val 1)^2 + ((q.val 2)^2 + (q.val 3)^2)) = 1 at hu
+  unfold roundClairaut at hq
+  have ha : q.val 0 ^ 2 + q.val 3 ^ 2 = c o ^ 2 := by
+    cases o <;> simp only [c,level] at * <;> nlinarith [Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 2)]
+  have hb : q.val 2 ^ 2 + (-q.val 1)^2 = s o ^ 2 := by
+    cases o <;> simp only [s,level] at * <;> nlinarith [Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 2)]
+  obtain ⟨a,ha₁,ha₂⟩ := polar _ _ _ (by cases o <;> simp [c]; positivity) ha
+  obtain ⟨b,hb₁,hb₂⟩ := polar _ _ _ (by cases o <;> simp [s]; positivity) hb
+  refine ⟨(a+b)/2,(a-b)/2,?_⟩
+  have hp : (a+b)/2+(a-b)/2 = a := by poly_close
+  have hm : (a+b)/2-(a-b)/2 = b := by poly_close
+  constructor <;> simp only [hm,hp] <;> linarith
+
+theorem euler_of_special {q : Label} (hq : special q) :
+    ∃ o φ x, Euler o q φ x := by
+  rcases hq with h|h|h
+  · exact ⟨.meridian,euler_of_level h⟩
+  · exact ⟨.north,euler_of_level h⟩
+  · exact ⟨.south,euler_of_level h⟩
+
+def freq (j : Fin 8) : ℝ := 7 - 2*(j.val:ℝ)
+
+def series (o : Orbit) (φ x : ℝ) (ℓ : ℕ) (w : Fin 10 → ℚ) :=
+  match o with
+  | .meridian => (∑ j : Fin 8, (w ⟨j.val,by omega⟩:ℝ) *
+      Real.cos (ℓ*φ + freq j*x)) / Real.sqrt 2
+  | .north => (w 8:ℝ) * Real.cos (ℓ*φ + ℓ*x)
+  | .south => (w 9:ℝ) * Real.cos (ℓ*φ - ℓ*x)
+
+def Y₂ (o : Orbit) (φ x : ℝ) :=
+  Real.sqrt 2 * series o φ x 3 (normalized 3 coeff3) +
+    series o φ x 1 (normalized 1 coeff1)
+
+def θ : Orbit → ℝ → ℝ → ℝ
+  | .meridian, φ, x => 3*φ+x
+  | .north, φ, x => φ+x
+  | .south, φ, x => x-φ
+
+theorem table (o : Orbit) (φ x : ℝ) : Y₂ o φ x = Real.cos (θ o φ x) := by
+  have he₃ : normalized 3 coeff3 = fun i => (target3 i : ℚ) := funext three
+  have he₁ : normalized 1 coeff1 = fun i => (target1 i : ℚ) := funext one
+  unfold Y₂
+  rw [he₃,he₁]
+  cases o
+  · simp only [series,θ]
+    rw [Fin.sum_univ_eight,Fin.sum_univ_eight]
+    norm_num [target3,target1,freq]
+    field_simp
+  · norm_num [series,θ,target3,target1]
+  · norm_num [series,θ,target3,target1]
+    rw [show φ - x = -(x-φ) from by poly_close,Real.cos_neg]
+
+theorem Y₂_flow (o : Orbit) (φ x t : ℝ) :
+    Y₂ o φ (x+t) = Real.cos (t+θ o φ x) := by
+  rw [table]
+  congr 1
+  cases o <;> simp only [θ] <;> ring
+
+def Y₁ (o : Orbit) (φ x : ℝ) :=
+  (-Y₂ o φ (x + Real.pi/4 + Real.pi/2) - Y₂ o φ (x + Real.pi/4)) / Real.sqrt 2
+
+theorem Y₁_flow (o : Orbit) (φ x t : ℝ) :
+    Y₁ o φ (x+t) = Real.sin (t + θ o φ x) := by
+  have hh : Real.sqrt 2 ≠ 0 := by positivity
+  unfold Y₁
+  rw [Y₂_flow o φ (x+t+Real.pi/4) (Real.pi/2),table o φ (x+t+Real.pi/4)]
+  have he : θ o φ (x+t+Real.pi/4) = (t+θ o φ x) + Real.pi/4 := by
+    cases o <;> simp only [θ] <;> poly_close
+  rw [he, Real.cos_add (Real.pi/2),Real.cos_pi_div_two,Real.sin_pi_div_two,
+    Real.sin_add (t+θ o φ x),Real.cos_add (t+θ o φ x),Real.cos_pi_div_four,Real.sin_pi_div_four]
+  field_simp
+  poly_close
+
+end Twisted.Level8
+
+/-!
+# The low-frequency round input in Section 8
+
+In the degree n representation the coefficient of z^(n-j) w^j is
+the coefficient of X^j after setting z = 1, w = X. This gives an
+ordinary polynomial model for both columns of the quaternion matrix.
+-/
+
+namespace Twisted.End8
+open Interpolation Polynomial
+open Complex (I)
+
+def generatorI (x : Atlas.X) : Atlas.X := ![-x 1,x 0,x 3,-x 2]
+
+def rotateI (u : ℝ) (x : Atlas.X) : Atlas.X :=
+  Real.cos u • x + Real.sin u • generatorI x
+
+theorem rotateI_sq (u : ℝ) (x : Atlas.X) :
+    (∑ i, rotateI u x i ^ 2) = ∑ i, x i ^ 2 := by
+  have h1 : (rotateI u x 0)^2 + (rotateI u x 1)^2 = x 0^2 + x 1^2 := by
+    simpa [rotateI,generatorI,sub_eq_add_neg] using Hopf.rotate_pair u (x 0) (x 1)
+  have h2 : (rotateI u x 3)^2 + (rotateI u x 2)^2 = x 3^2 + x 2^2 := by
+    simpa [rotateI,generatorI,sub_eq_add_neg] using Hopf.rotate_pair u (x 3) (x 2)
+  simp only [Fin.sum_univ_succ]
+  change (rotateI u x 0)^2 + ((rotateI u x 1)^2 + ((rotateI u x 2)^2 +
+      ((rotateI u x 3)^2 + 0))) =
+    x 0 ^ 2 + (x 1 ^ 2 + (x 2 ^ 2 + (x 3 ^ 2 + 0)))
+  linarith only [h1,h2]
+
+def spinI (u : ℝ) (q : Label) : Label := ⟨rotateI u q.val,(rotateI_sq u q.val).trans q.property⟩
+
+def Z (x : Atlas.X) : Polynomial ℂ :=
+  C ((x 0 : ℂ) + I*x 3) + C ((x 2 : ℂ) + I*x 1) * X
+
+def W (x : Atlas.X) : Polynomial ℂ :=
+  C (-(x 2 : ℂ) + I*x 1) + C ((x 0 : ℂ) - I*x 3) * X
+
+def rep (ℓ n : ℕ) (v : ℕ → ℂ) (x : Atlas.X) : ℂ :=
+  (∑ j ∈ Finset.range (n+1), C (v j) * Z x ^ (n-j) * W x ^ j).coeff ((n-ℓ)/2)
+
+def input (t : Term) (j : ℕ) : ℂ := (binomCoeff t.n (exponent t) j : ℂ)
+
+def f (ℓ : ℕ) (t : Term) (x : Atlas.X) := rep ℓ t.n (input t) x
+
+def scale (ℓ : ℕ) : ℂ := if ℓ = 3 then (Real.sqrt 2 : ℂ) else 1
+
+def coefficient (ℓ : ℕ) (t : Term) : ℂ :=
+  ((if ℓ = 3 then coeff3 t else coeff1 t : ℤ) : ℂ) / (vectorScale : ℂ)
+
+def weighted (ℓ : ℕ) (t : Term) (x : Atlas.X) : ℂ :=
+  (8 / I) * scale ℓ * coefficient ℓ t * f ℓ t x
+
+def ambient (ℓ : ℕ) (x : Atlas.X) : ℂ :=
+  (terms.map (fun t => weighted ℓ t x)).sum
+
+def F (ℓ : ℕ) (q : Label) : ℂ := ambient ℓ q.val
+
+def minus (q : Label) : ℝ := (F 3 q + F 1 q).re
+
+def plus (q : Label) : ℝ :=
+  (minus (Hopf.spin (Real.pi/2) q) - minus q) / Real.sqrt 2
+
+private theorem sign_cast (j : ℕ) : (signPow j : ℂ) = (-1 : ℂ)^j := by
+  simp [signPow,neg_one_pow_eq_ite,Nat.even_iff]
+
+theorem coeff_one_sub_X (j k : ℕ) :
+    ((1-X)^j : Polynomial ℂ).coeff k = (-1:ℂ)^k * (j.choose k : ℂ) := by
+  have e : (1-X : Polynomial ℂ) = C (-1 : ℂ) * (X + C (-1)) := by simp; poly_close
+  rw [e,mul_pow,← map_pow,coeff_C_mul,coeff_X_add_C_pow,← mul_assoc,← pow_add]
+  by_cases hk : k ≤ j
+  · rw [show j + (j-k) = k + 2*(j-k) by omega, pow_add,pow_mul]
+    norm_num
+  · simp [Nat.choose_eq_zero_of_lt (lt_of_not_ge hk)]
+
+private theorem folded (L : List ℕ) (f : ℕ → ℤ) :
+    L.foldr (fun i acc => f i + acc) 0 = (L.map f).sum := by
+  induction L with
+  | nil => rfl
+  | cons i L ih => simp only [List.foldr_cons, List.map_cons,List.sum_cons,ih]
+
+theorem binom_coeff (n j r : ℕ) (hj : j ≤ n) :
+    ((1+X)^(n-j) * (1-X)^j : Polynomial ℂ).coeff r = (binomCoeff n (n-j) r : ℂ) := by
+  let f : ℕ → ℤ := fun i => signPow (r-i) * Int.ofNat
+    (Nat.choose (n-j) i * Nat.choose (n-(n-j)) (r-i))
+  have hb : binomCoeff n (n-j) r = ∑ i ∈ Finset.range (r+1), f i := by
+    rw [← List.toFinset_range,List.sum_toFinset _ List.nodup_range, ← folded]
+    rfl
+  rw [hb, Int.cast_sum,coeff_mul,Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+  apply Finset.sum_congr rfl
+  intro i _
+  simp only [coeff_one_add_X_pow,coeff_one_sub_X,f,Int.cast_mul,sign_cast,
+    Nat.sub_sub_self hj,Int.ofNat_eq_coe,Int.cast_natCast,Nat.cast_mul]
+  poly_close
+
+theorem spinI_zero (q : Label) : spinI 0 q = q := by
+  apply Subtype.ext
+  simp [spinI,rotateI]
+
+@[simp] theorem gen0 (x : Atlas.X) : generatorI x 0 = -x 1 := rfl
+@[simp] theorem gen1 (x : Atlas.X) : generatorI x 1 = x 0 := rfl
+@[simp] theorem gen2 (x : Atlas.X) : generatorI x 2 = x 3 := rfl
+@[simp] theorem gen3 (x : Atlas.X) : generatorI x 3 = -x 2 := rfl
+
+theorem spinI_add (u v : ℝ) (q : Label) : spinI (u+v) q = spinI u (spinI v q) := by
+  apply Subtype.ext
+  funext i
+  fin_cases i <;> simp [spinI,rotateI,Real.sin_add,Real.cos_add] <;> poly_close
+
+theorem spinI_half (q : Label) : spinI Real.pi q = Hopf.spin Real.pi q := by
+  apply Subtype.ext
+  simp [spinI,rotateI,Hopf.spin_half]
+
+theorem quarter_spinI (u : ℝ) (q : Label) :
+    Hopf.spin (Real.pi/2) (spinI u q) = spinI (-u) (Hopf.spin (Real.pi/2) q) := by
+  apply Subtype.ext
+  funext i
+  fin_cases i <;> simp [spinI,rotateI,Hopf.spin,Hopf.rotate] <;> poly_close
+
+theorem rotateI_smooth : ContDiff ℝ ∞ (fun z : ℝ × Atlas.X => rotateI z.1 z.2) := by
+  have h : ContDiff ℝ ∞ generatorI := by
+    apply contDiff_pi.mpr
+    intro i
+    fin_cases i <;> simp [generatorI] <;> fun_prop
+  exact (contDiff_fst.cos.smul contDiff_snd).add (contDiff_fst.sin.smul (h.comp contDiff_snd))
+
+theorem spinI_continuous : Continuous (fun z : ℝ × Label => spinI z.1 z.2) :=
+  (rotateI_smooth.continuous.comp
+    (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd) :
+      Continuous fun p : ℝ × Label => (p.1,p.2.val))).subtype_mk _
+
+private def SmoothPoly (P : Atlas.X → Polynomial ℂ) : Prop :=
+  ∀ j, ContDiff ℝ ∞ (fun x => (P x).coeff j)
+
+private theorem SmoothPoly.mul {P Q : Atlas.X → Polynomial ℂ}
+    (hP : SmoothPoly P) (hQ : SmoothPoly Q) : SmoothPoly (fun x => P x * Q x) := by
+  intro j
+  simp only [coeff_mul]
+  exact ContDiff.sum (f := fun (y : ℕ × ℕ) x => (P x).coeff y.1 * (Q x).coeff y.2)
+    (fun y _ => (hP y.1).mul (hQ y.2))
+
+private theorem SmoothPoly.pow {P : Atlas.X → Polynomial ℂ}
+    (hP : SmoothPoly P) (n : ℕ) : SmoothPoly (fun x => P x ^ n) := by
+  induction n with
+  | zero => simp only [pow_zero]; exact fun _ => contDiff_const
+  | succ n ih => simp only [pow_succ]; exact ih.mul hP
+
+private theorem linear_smooth {a b : Atlas.X → ℂ}
+    (ha : ContDiff ℝ ∞ a) (hb : ContDiff ℝ ∞ b) :
+    SmoothPoly (fun x => C (a x) + C (b x) * X) := by
+  intro j
+  simp only [coeff_add,coeff_C,coeff_C_mul_X]
+  split_ifs <;> first | exact ha.add contDiff_const | exact contDiff_const.add hb |
+    exact contDiff_const | exact ha.add hb
+
+private theorem coord_smooth (i : Fin 4) : ContDiff ℝ ∞ (fun x : Atlas.X => (x i : ℂ)) :=
+  Complex.ofRealCLM.contDiff.comp (contDiff_apply ℝ ℝ i)
+
+private theorem Z_smooth : SmoothPoly Z :=
+  linear_smooth ((coord_smooth 0).add (contDiff_const.mul (coord_smooth 3)))
+    ((coord_smooth 2).add (contDiff_const.mul (coord_smooth 1)))
+
+private theorem W_smooth : SmoothPoly W :=
+  linear_smooth ((coord_smooth 2).neg.add (contDiff_const.mul (coord_smooth 1)))
+    ((coord_smooth 0).sub (contDiff_const.mul (coord_smooth 3)))
+
+theorem rep_smooth (ℓ n : ℕ) (v : ℕ → ℂ) : ContDiff ℝ ∞ (rep ℓ n v) := by
+  unfold rep
+  simp only [finset_sum_coeff]
+  apply ContDiff.sum
+  intro j _
+  have hC : SmoothPoly (fun _ => C (v j)) := fun _ => contDiff_const
+  exact ((hC.mul (Z_smooth.pow (n-j))).mul (W_smooth.pow j)) ((n-ℓ)/2)
+
+theorem ambient_smooth (ℓ : ℕ) : ContDiff ℝ ∞ (ambient ℓ) := by
+  have h (L : List Term) : ContDiff ℝ ∞ (fun x => (L.map (fun t => weighted ℓ t x)).sum) := by
+    induction L with
+    | nil => exact contDiff_const
+    | cons t ts ih =>
+      simp only [List.map_cons,List.sum_cons]
+      exact (contDiff_const.mul (rep_smooth ℓ t.n (input t))).add ih
+  exact h terms
+
+theorem F_continuous (ℓ : ℕ) : Continuous (F ℓ) :=
+  (ambient_smooth ℓ).continuous.comp continuous_subtype_val
+
+theorem minus_smooth : ∃ f : Atlas.X → ℝ, ContDiff ℝ ∞ f ∧ ∀ q : Label, f q.val = minus q :=
+  ⟨_,Complex.reCLM.contDiff.comp ((ambient_smooth 3).add (ambient_smooth 1)),fun _ => rfl⟩
+
+private theorem phase_smooth {m : Label → ℝ}
+    (h : ∃ f : Atlas.X → ℝ, ContDiff ℝ ∞ f ∧ ∀ q : Label, f q.val = m q) :
+    ∃ f : Atlas.X → ℝ, ContDiff ℝ ∞ f ∧ ∀ q : Label,
+      f q.val = (m (Hopf.spin (Real.pi/2) q) - m q) / Real.sqrt 2 := by
+  obtain ⟨f,hf,he⟩ := h
+  have hs : ContDiff ℝ ∞ (Hopf.rotate (Real.pi/2)) := by
+    apply contDiff_infty.mpr
+    intro n
+    exact (Hopf.rotate_smooth n).comp (f := fun x : Atlas.X => (Real.pi/2,x))
+      (contDiff_const.prodMk contDiff_id)
+  refine ⟨fun x => (f (Hopf.rotate (Real.pi/2) x) - f x) / Real.sqrt 2,
+    ((hf.comp hs).sub hf).div_const _,?_⟩
+  intro q
+  rw [← he,← he]
+  rfl
+
+theorem plus_smooth : ∃ f : Atlas.X → ℝ, ContDiff ℝ ∞ f ∧ ∀ q : Label, f q.val = plus q :=
+  phase_smooth (m := minus) minus_smooth
+
+theorem minus_continuous : Continuous minus := by
+  obtain ⟨f,h,he⟩ := minus_smooth
+  exact (h.continuous.comp continuous_subtype_val).congr he
+
+theorem plus_continuous : Continuous plus := by
+  obtain ⟨f,h,he⟩ := plus_smooth
+  exact (h.continuous.comp continuous_subtype_val).congr he
+
+set_option maxHeartbeats 9000000 in
+set_option maxRecDepth 4096 in
+theorem input_product {t : Term} (ht : t ∈ terms) (P Q : Polynomial ℂ) :
+    (∑ j ∈ Finset.range (t.n+1), C (input t j) * P ^ (t.n-j) * Q ^ j) =
+    (P+Q)^(exponent t) * (P-Q)^(t.n - exponent t) := by
+  have h : (t.n,exponent t) ∈ [(3,0),(3,3),(5,0),(5,1),(5,4),(5,5),(7,1),(7,2),(7,5),(7,6)] := by
+    simp only [terms,List.mem_cons,List.not_mem_nil,or_false] at ht
+    rcases ht with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    all_goals decide
+  simp only [List.mem_cons,List.not_mem_nil,or_false, Prod.mk.injEq] at h
+  unfold input
+  rcases h with ⟨hn,ha⟩|⟨hn,ha⟩|⟨hn,ha⟩|⟨hn,ha⟩|⟨hn,ha⟩|⟨hn,ha⟩|⟨hn,ha⟩|⟨hn,ha⟩|⟨hn,ha⟩|⟨hn,ha⟩
+  all_goals
+    rw [ha,hn]
+    simp only [Finset.sum_range_succ,Finset.sum_range_zero,map_intCast]
+    norm_num [binomCoeff,
+      signPow,Nat.choose,List.range_succ,List.foldr_append]
+    poly_close
+
+theorem Z_rotateI (u : ℝ) (x : Atlas.X) :
+    Z (rotateI u x) = C (Real.cos u : ℂ) * Z x + C ((Real.sin u : ℂ)*I) * W x := by
+  have hi : (C I : Polynomial ℂ)^2 = -1 := by rw [← map_pow,Complex.I_sq,map_neg,map_one]
+  simp [Z,W,rotateI]
+  ring_nf
+  simp only [hi]
+  poly_close
+
+theorem W_rotateI (u : ℝ) (x : Atlas.X) :
+    W (rotateI u x) = C (Real.cos u : ℂ) * W x + C ((Real.sin u : ℂ)*I) * Z x := by
+  have hi : (C I : Polynomial ℂ)^2 = -1 := by rw [← map_pow,Complex.I_sq,map_neg,map_one]
+  simp [Z,W,rotateI]
+  ring_nf
+  simp only [hi]
+  poly_close
+
+theorem Z_add_W_rotateI (u : ℝ) (x : Atlas.X) :
+    Z (rotateI u x) + W (rotateI u x) = C (Complex.exp (u*I)) * (Z x + W x) := by
+  rw [Z_rotateI,W_rotateI,Complex.exp_mul_I,← Complex.ofReal_cos,← Complex.ofReal_sin,map_add]
+  ring
+
+theorem Z_sub_W_rotateI (u : ℝ) (x : Atlas.X) :
+    Z (rotateI u x) - W (rotateI u x) = C (Complex.exp ((-u : ℝ)*I)) * (Z x - W x) := by
+  rw [Z_rotateI,W_rotateI,Complex.exp_mul_I,← Complex.ofReal_cos,← Complex.ofReal_sin,
+    Real.cos_neg,Real.sin_neg,Complex.ofReal_neg,neg_mul,map_add,map_neg]
+  poly_close
+
+theorem exponent_weight {t : Term} (ht : t ∈ terms) :
+    (exponent t : ℤ) - ((t.n - exponent t : ℕ) : ℤ) = t.r := by
+  simp only [terms,List.mem_cons,List.not_mem_nil,or_false] at ht
+  rcases ht with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
+
+private theorem char_eq {t : Term} (ht : t ∈ terms) (u : ℝ) :
+    Complex.exp (u*I) ^ exponent t * Complex.exp ((-u : ℝ)*I) ^ (t.n - exponent t) =
+    Complex.exp (↑((t.r:ℝ)*u)*I) := by
+  have he : (exponent t : ℂ) - ((t.n - exponent t : ℕ) : ℂ) = (t.r : ℂ) := by
+    exact_mod_cast exponent_weight ht
+  rw [← Complex.exp_nat_mul,← Complex.exp_nat_mul,← Complex.exp_add,Complex.ofReal_neg,
+    Complex.ofReal_mul,Complex.ofReal_intCast,← he]
+  congr 1
+  ring
+
+theorem f_spinI (ℓ : ℕ) {t : Term} (ht : t ∈ terms) (u : ℝ) (q : Label) :
+    f ℓ t (spinI u q).val = Complex.exp (↑((t.r:ℝ)*u)*I) * f ℓ t q.val := by
+  unfold f rep
+  rw [input_product ht,input_product ht]
+  simp only [spinI,Z_add_W_rotateI,Z_sub_W_rotateI,mul_pow]
+  rw [mul_mul_mul_comm,← map_pow,← map_pow,← map_mul,char_eq ht,coeff_C_mul]
+
+theorem weighted_spinI (ℓ : ℕ) {t : Term} (ht : t ∈ terms) (u : ℝ) (q : Label) :
+    weighted ℓ t (spinI u q).val =
+      Complex.exp (↑((t.r:ℝ)*u)*I) * weighted ℓ t q.val := by
+  rw [weighted,weighted,f_spinI ℓ ht]
+  ring
+
+end Twisted.End8
+
+/-!
+# The degree-wise operator in Section 8
+
+A vector v lists the coefficients of z^(n-j) w^j in order of increasing j.
+The first n+1 entries are the homogeneous polynomial. When looking up a
+neighbor outside that range, the infinitesimal generator uses zero.
+The group element i and the infinitesimal action along i are distinct.
+-/
+
+namespace Twisted.Spectral8
+open Interpolation
+open Complex (I)
+
+abbrev Vector := ℕ → ℂ
+
+def weight (n j : ℕ) : ℂ := (n : ℂ) - 2 * j
+
+def K (n : ℕ) (v : Vector) : Vector :=
+  fun j => I * weight n j * v j
+
+def invK (n : ℕ) (v : Vector) : Vector :=
+  fun j => v j / (I * weight n j)
+
+def Qi (n : ℕ) (v : Vector) : Vector :=
+  fun j => I ^ n * v (n-j)
+
+def Iop (n : ℕ) (v : Vector) : Vector :=
+  fun j => I * ((j+1 : ℕ) * (if j < n then v (j+1) else 0) +
+    (n+1-j : ℕ) * (if j = 0 then 0 else v (j-1)))
+
+def Y (n : ℕ) (v : Vector) : Vector :=
+  let u := invK n (invK n v)
+  fun j => K n (K n (Qi n u - Iop n u)) j / 8
+
+theorem weight_sq (n j : ℕ) : weight n j ^ 2 = (weightSq n j : ℂ) := by
+  unfold weightSq weight
+  rcases le_total (2*j) n with h|h
+  · rw [Nat.sub_eq_zero_of_le h,add_zero,Nat.cast_pow,Nat.cast_sub h]
+    push_cast
+    rfl
+  · rw [Nat.sub_eq_zero_of_le h,zero_add,Nat.cast_pow,Nat.cast_sub h]
+    push_cast
+    poly_close
+
+theorem K_sq (n : ℕ) (v : Vector) (j : ℕ) :
+    K n (K n v) j = -(weightSq n j : ℂ) * v j := by
+  unfold K
+  rw [← weight_sq]
+  linear_combination weight n j ^ 2 * v j * Complex.I_sq
+
+theorem invK_sq (n : ℕ) (v : Vector) (j : ℕ) :
+    invK n (invK n v) j = -(v j / (weightSq n j : ℂ)) := by
+  unfold invK
+  rw [div_div, ← sq, mul_pow, Complex.I_sq, weight_sq, neg_one_mul,div_neg_eq_neg_div]
+
+theorem audit {t : Term} (ht : t ∈ terms) :
+    exactQuotient vectorScale t.d3 = true ∧
+    exactQuotient vectorScale t.d1 = true ∧
+    exactQuotient meridianScale (2 ^ ((t.n - 1) / 2)) = true ∧
+    ∀ j ≤ t.n, exactQuotient pScale (weightSq t.n j) = true := by
+  have h := List.all_eq_true.mp denominatorAudit t ht
+  simp only [Bool.and_eq_true,List.all_eq_true,List.mem_range] at h
+  exact ⟨h.1.1.1.2,h.1.1.2,h.1.2,fun j hj => h.2 j (Nat.lt_succ_iff.mpr hj)⟩
+
+theorem unscale {m d : ℕ} (h : exactQuotient m d = true) :
+    ((m / d : ℕ) : ℂ) = (m : ℂ) / d := by
+  simp only [exactQuotient,Bool.and_eq_true,beq_iff_eq,bne_iff_ne] at h
+  have hd : (d : ℂ) ≠ 0 := by exact_mod_cast h.1
+  exact (eq_div_iff hd).mpr (by exact_mod_cast h.2)
+
+theorem power_I {t : Term} (ht : t ∈ terms) :
+    I ^ t.n = I * (signPow ((t.n - 1)/2) : ℂ) := by
+  have h : t.n = 3 ∨ t.n = 5 ∨ t.n = 7 := by
+    simp only [terms,List.mem_cons,List.not_mem_nil,or_false] at ht
+    rcases ht with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide
+  rcases h with h|h|h <;> rw [h] <;> norm_num [signPow,pow_succ,Complex.I_mul_I]
+
+def input (t : Term) : Vector :=
+  fun k => (binomCoeff t.n (exponent t) k : ℂ)
+
+theorem weight_ne {t : Term} (ht : t ∈ terms) {j : ℕ} (hj : j ≤ t.n) :
+    weight t.n j ≠ 0 := by
+  have h := (audit ht).2.2.2 j hj
+  simp only [exactQuotient,Bool.and_eq_true,bne_iff_ne] at h
+  have hn : (weightSq t.n j : ℂ) ≠ 0 := by exact_mod_cast h.1
+  intro hz
+  rw [← weight_sq,hz] at hn
+  simp at hn
+
+theorem K_invK {t : Term} (ht : t ∈ terms) (v : Vector) {j : ℕ} (hj : j ≤ t.n) :
+    K t.n (invK t.n v) j = v j :=
+  mul_div_cancel₀ _ (mul_ne_zero Complex.I_ne_zero (weight_ne ht hj))
+
+theorem invK_invK_input {t : Term} (ht : t ∈ terms) {j : ℕ} (hj : j ≤ t.n) :
+    invK t.n (invK t.n (input t)) j = -((pScaled t j : ℂ) / pScale) := by
+  rw [invK_sq,pScaled,if_pos hj,Int.cast_mul,Int.ofNat_eq_coe,Int.cast_natCast,
+    unscale ((audit ht).2.2.2 j hj),input]
+  have h : (pScale : ℂ) ≠ 0 := by norm_num [pScale]
+  simp only [div_eq_mul_inv]
+  field_simp
+
+theorem Y_input {t : Term} (ht : t ∈ terms) {j : ℕ} (hj : j ≤ t.n) :
+    Y t.n (fun k => (binomCoeff t.n (exponent t) k : ℂ)) j =
+      (I / 8) * ((zScaled t j : ℂ) / pScale) := by
+  let v := invK t.n (invK t.n (input t))
+  have h₁ : (if j < t.n then v (j+1) else 0) = -((pScaled t (j+1) : ℂ) / pScale) := by
+    split
+    next h => exact invK_invK_input ht h
+    next h => simp [pScaled,show ¬ j+1 ≤ t.n by omega]
+  have h₂ : (if j = 0 then 0 else v (j-1)) =
+      -(((if j = 0 then 0 else pScaled t (j-1) : ℤ) : ℂ) / pScale) := by
+    split
+    next => simp
+    next => exact invK_invK_input ht (by omega)
+  have h₃ : v (t.n-j) = -((pScaled t (t.n-j) : ℂ) / pScale) :=
+    invK_invK_input ht (by omega)
+  change K t.n (K t.n (Qi t.n v - Iop t.n v)) j / 8 = _
+  rw [K_sq,Pi.sub_apply,Qi,Iop,h₁,h₂,h₃,power_I ht]
+  simp only [zScaled,Int.cast_mul,Int.cast_sub,Int.ofNat_eq_coe,Int.cast_natCast]
+  poly_close
+
+/-- The coefficient in the Y image of one weighted summand of F. -/
+def weightedY (ℓ : ℕ) (t : Term) (j : ℕ) : ℂ :=
+  (8/I) * End8.scale ℓ * End8.coefficient ℓ t * Y t.n (End8.input t) j
+
+theorem weightedY_eq (ℓ : ℕ) {t : Term} (ht : t ∈ terms) {j : ℕ} (hj : j ≤ t.n) :
+    weightedY ℓ t j = End8.scale ℓ * End8.coefficient ℓ t *
+      ((zScaled t j : ℂ) / pScale) := by
+  have hy : Y t.n (End8.input t) j = (I / 8) * ((zScaled t j : ℂ) / pScale) :=
+    Y_input ht hj
+  rw [weightedY,hy]
+  field_simp
+
+/-- The first eight rows use the extra √2 meridian normalization. -/
+def column (ℓ : ℕ) (row : Fin 10) (t : Term) : ℂ :=
+  let off := (7-t.n) / 2
+  if row.val < 8 then
+    if off ≤ row.val ∧ row.val ≤ off + t.n then
+      let j := row.val - off
+      (signPow j : ℂ) * (binomCoeff t.n (t.n-j) ((t.n-ℓ)/2) : ℂ) *
+        weightedY ℓ t j / (2 ^ ((t.n-1)/2))
+    else 0
+  else if row.val = 8 then weightedY ℓ t ((t.n - ℓ)/2)
+  else
+    let j := (t.n+ℓ)/2
+    (signPow j : ℂ) * weightedY ℓ t j
+
+theorem column_eq {ℓ : ℕ} (row : Fin 10) {t : Term} (ht : t ∈ terms) (hℓ : ℓ ≤ t.n) :
+    column ℓ row t = End8.scale ℓ * ((entry ℓ row t : ℂ) *
+      ((if ℓ = 3 then coeff3 t else coeff1 t : ℤ) : ℂ) / (commonScale : ℂ)) := by
+  have hp : (pScale : ℂ) ≠ 0 := by norm_num [pScale]
+  have hm : (meridianScale : ℂ) ≠ 0 := by norm_num [meridianScale]
+  have hv : (vectorScale : ℂ) ≠ 0 := by norm_num [vectorScale]
+  have he := unscale (audit ht).2.2.1
+  rw [Nat.cast_pow,Nat.cast_ofNat] at he
+  simp only [column,entry,commonScale,Int.ofNat_eq_coe,Nat.cast_mul]
+  split
+  · split
+    · next hh =>
+        rw [weightedY_eq _ ht (by omega), End8.coefficient]
+        simp only [Int.cast_mul,Int.cast_natCast,he]
+        field_simp
+    · simp
+  · split
+    · rw [weightedY_eq _ ht (by omega), End8.coefficient]
+      simp only [Int.cast_mul,Int.cast_natCast]
+      field_simp
+    · rw [weightedY_eq _ ht (by omega), End8.coefficient]
+      simp only [Int.cast_mul,Int.cast_natCast]
+      field_simp
+
+end Twisted.Spectral8

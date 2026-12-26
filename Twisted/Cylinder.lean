@@ -31,10 +31,6 @@ def weight : Side → ℝ → ℝ
   | .minus, t => 1 - t / Real.pi
   | .plus, t => t / Real.pi
 
-theorem weight_sum (t : ℝ) : weight .minus t + weight .plus t = 1 := by
-  simp only [weight]
-  ring
-
 def moment (i : Side) (F : FieldOnCylinder) (q : Label) : ℝ :=
   ∫ t in (0 : ℝ)..Real.pi, weight i t * F t q
 
@@ -132,12 +128,6 @@ extension is one of the geometric inputs. -/
 def endMoment (D kL kR fL fR : ℝ) : Side → ℝ
   | .minus => (fL - (kR - kL) / D) / 2
   | .plus => (fR + (kR - kL) / D) / 2
-
-theorem endMoment_sum (D kL kR fL fR : ℝ) :
-    endMoment D kL kR fL fR .minus + endMoment D kL kR fL fR .plus =
-      (fL + fR) / 2 := by
-  simp only [endMoment]
-  ring
 
 end Twisted
 end
